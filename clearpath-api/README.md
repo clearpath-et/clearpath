@@ -15,26 +15,43 @@ et.clearpath
 └── util        ← JsonWriter
 ```
 
+## Libraries (PRD)
+
+Versions live in `pom.xml` `<properties>` — bump there, not in each dependency.
+
+| Library | Why it’s here |
+| --- | --- |
+| **Gson** | JSON for request/response bodies |
+| **HikariCP** | Fast JDBC connection pool |
+| **jBCrypt** | Password hashing |
+| **java-jwt** (Auth0) | Create and verify JWTs |
+| **OpenPDF** | PDF generation (tickets / receipts) |
+| **ZXing** (`core` + `javase`) | QR / barcode encoding |
+| **Jakarta Mail** + **Angus Mail** | Send email |
+| **JUnit 5** | Tests (`test` scope) |
+
 ## Prerequisites
 
 - JDK **17+**
-- Apache Maven **3.9+**
+- Apache Maven **3.9+** *(or use the included Maven Wrapper — no global Maven needed)*
 - (Optional) a local Tomcat 10.1 if you prefer deploying the WAR yourself
 
 ## Build the WAR
 
 ```bash
 cd clearpath-api
-mvn package
+./mvnw package
+# or: mvn package
 ```
 
 Artifact: `target/clearpath-api.war`
 
-## Run locally (embedded Tomcat 10.x)
+## Run locally (Tomcat 10.x via Cargo)
 
 ```bash
 cd clearpath-api
-mvn package cargo:run
+./mvnw package cargo:run
+# or: mvn package cargo:run
 ```
 
 Then open:
