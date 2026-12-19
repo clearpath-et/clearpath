@@ -2,6 +2,8 @@
 
 The table diagram is in [er-diagram.md](er-diagram.md). Open that file first.
 
+Demo users are loaded by [db/seed.sql](../db/seed.sql). The university IDs and passwords are in the project [README](../README.md).
+
 The other files are the same tables, split so each part is easy to review:
 
 - [er-accounts.md](er-accounts.md) — departments, offices, users
