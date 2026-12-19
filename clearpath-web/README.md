@@ -1,0 +1,48 @@
+# ClearPath Web
+
+Next.js App Router site (TypeScript and Tailwind). It runs on port **3000** and calls the API through `/api` on that same origin, so the login cookie stays simple.
+
+## Prerequisites
+
+- Node.js **20+**
+- The API on port **8080**
+
+```bash
+cd clearpath-api
+./mvnw package cargo:run
+```
+
+## Start the site
+
+```bash
+cd clearpath-web
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+The home page calls `GET /api/health` and shows **ok** or **not ok**. That request stays on port 3000. Page code does not call port 8080.
+
+## Proxy
+
+`app/api/[...path]/route.ts` forwards `/api/*` to Tomcat and copies cookies both ways:
+
+- the browser `Cookie` header is sent upstream
+- each upstream `Set-Cookie` is returned to the browser
+
+The upstream origin is `CLEARPATH_API_ORIGIN` (default `http://127.0.0.1:8080`). Copy `.env.example` to `.env.local` to change it.
+
+## Quick check
+
+With both servers running:
+
+```bash
+curl -s -D - -H "Cookie: clearpath=1" http://localhost:3000/api/health
+```
+
+Expected body:
+
+```json
+{"success":true,"data":{"status":"ok"}}
+```
