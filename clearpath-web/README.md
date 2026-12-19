@@ -26,6 +26,8 @@ The home page calls `GET /api/health` and shows **ok** or **not ok**. That reque
 
 Open [http://localhost:3000/ui](http://localhost:3000/ui) to see the shared buttons, cards, badges, modal, toast, skeleton, and empty state.
 
+Open [http://localhost:3000/admin/reports](http://localhost:3000/admin/reports) for the report cards and the pending-per-office chart. The page reads `GET /api/admin/reports/summary` on this same origin.
+
 ## Proxy
 
 `app/api/[...path]/route.ts` forwards `/api/*` to Tomcat and copies cookies both ways:
