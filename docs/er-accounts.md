@@ -1,0 +1,36 @@
+# Accounts
+
+Departments and offices are the places people belong to. A user is a student, office staff, a department head, the registrar, or an admin.
+
+```mermaid
+erDiagram
+  DEPARTMENTS ||--o{ USERS : "belongs to"
+  OFFICES ||--o{ USERS : "works at"
+
+  DEPARTMENTS {
+    bigint id PK
+    string name UK
+    string code UK
+  }
+
+  OFFICES {
+    bigint id PK
+    string name UK
+    string type "LIBRARY, DORMITORY, CAFETERIA, DEPARTMENT, REGISTRAR"
+  }
+
+  USERS {
+    bigint id PK
+    string university_id UK
+    string email UK
+    string full_name
+    string phone
+    string password_hash
+    string role "STUDENT, OFFICE_STAFF, DEPARTMENT_HEAD, REGISTRAR, ADMIN"
+    bigint department_id FK "nullable; students and department heads"
+    bigint office_id FK "nullable; office staff and registrar"
+    boolean active
+  }
+```
+
+`department_id` and `office_id` stay empty when that role does not need them. A disabled user has `active = false` and cannot log in.
