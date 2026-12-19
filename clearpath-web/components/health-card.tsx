@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { checkHealth, type HealthReport } from "@/lib/health";
 
 type Phase = "checking" | HealthReport;
@@ -39,16 +42,16 @@ export function HealthCard() {
     phase === "ok" ? "text-approved" : phase === "not-ok" ? "text-rejected" : "text-pending";
 
   return (
-    <section className="rounded-2xl border border-line bg-surface p-5 sm:p-7">
+    <Card>
       <div className="flex items-center justify-between gap-4 text-xs font-medium tracking-[0.18em] text-muted uppercase">
         <span>Live check</span>
         <span>GET /api/health</span>
       </div>
 
       {phase === "checking" ? (
-        <div className="mt-8 space-y-3" aria-hidden>
-          <div className="h-10 w-40 animate-pulse rounded-lg bg-line" />
-          <div className="h-4 w-52 animate-pulse rounded bg-line" />
+        <div className="mt-8 space-y-3">
+          <Skeleton className="h-10 w-40" />
+          <Skeleton className="h-4 w-52" />
         </div>
       ) : null}
 
@@ -67,17 +70,16 @@ export function HealthCard() {
         </div>
       </div>
 
-      <button
-        type="button"
+      <Button
+        className="mt-8"
         onClick={() => {
           setPhase("checking");
           setAttempt((value) => value + 1);
         }}
         disabled={phase === "checking"}
-        className="mt-8 inline-flex h-11 items-center rounded-full bg-primary px-5 text-sm font-medium text-white transition hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary disabled:cursor-wait disabled:opacity-60"
       >
         {phase === "checking" ? "Checking" : "Check again"}
-      </button>
-    </section>
+      </Button>
+    </Card>
   );
 }

@@ -24,6 +24,8 @@ Open [http://localhost:3000](http://localhost:3000).
 
 The home page calls `GET /api/health` and shows **ok** or **not ok**. That request stays on port 3000. Page code does not call port 8080.
 
+Open [http://localhost:3000/ui](http://localhost:3000/ui) to see the shared buttons, cards, badges, modal, toast, skeleton, and empty state.
+
 ## Proxy
 
 `app/api/[...path]/route.ts` forwards `/api/*` to Tomcat and copies cookies both ways:
