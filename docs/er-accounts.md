@@ -34,3 +34,5 @@ erDiagram
 ```
 
 `department_id` and `office_id` stay empty when that role does not need them. A disabled user has `active = false` and cannot log in.
+
+The demo accounts for these roles are loaded by [`db/seed.sql`](../db/seed.sql).
