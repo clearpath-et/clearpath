@@ -1,5 +1,6 @@
 package et.clearpath.util;
 
+import com.google.gson.Gson;
 import et.clearpath.model.ApiResponse;
 import et.clearpath.model.HealthStatus;
 import jakarta.servlet.http.HttpServletResponse;
@@ -9,11 +10,24 @@ import java.io.PrintWriter;
 import java.util.Objects;
 
 /**
- * Minimal JSON writer for Day 1 responses (no external JSON library yet).
+ * JSON writer for API responses.
  */
 public final class JsonWriter {
 
+  private static final Gson GSON = new Gson();
+
   private JsonWriter() {
+  }
+
+  public static void writeJson(HttpServletResponse response, int status, Object body)
+      throws IOException {
+    Objects.requireNonNull(body, "body");
+    response.setStatus(status);
+    response.setCharacterEncoding("UTF-8");
+    response.setContentType("application/json");
+    PrintWriter out = response.getWriter();
+    out.write(GSON.toJson(body));
+    out.flush();
   }
 
   public static void write(HttpServletResponse response, ApiResponse<HealthStatus> body)
