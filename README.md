@@ -13,3 +13,22 @@ mysql -u root -p < db/schema.sql
 That creates the `clearpath` database, the eight tables, and the five starting offices: Library, Dormitory, Cafeteria, Department, and Registrar.
 
 The diagram those tables follow is [`docs/er-diagram.md`](docs/er-diagram.md).
+
+Load the demo logins after the schema:
+
+```bash
+mysql -u root -p clearpath < db/seed.sql
+```
+
+These passwords are for the local demo only.
+
+| Role | University ID | Password |
+| --- | --- | --- |
+| Admin | `ADM/0001` | `Admin123!` |
+| Library staff | `LIB/0001` | `Library123!` |
+| Dormitory staff | `DRM/0001` | `Dorm123!` |
+| Cafeteria staff | `CAF/0001` | `Cafe123!` |
+| Department head | `DEP/0001` | `Head123!` |
+| Registrar | `REG/0001` | `Registrar123!` |
+| Student, Selam | `UGR/1001/16` | `Selam123!` |
+| Other students | `UGR/1002/16` to `UGR/1010/16` | `Student123!` |
