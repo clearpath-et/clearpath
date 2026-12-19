@@ -93,6 +93,9 @@ Stop with `Ctrl+C`.
 ```bash
 curl -s http://localhost:8080/api/health
 curl -s http://localhost:8080/api/offices
+curl -s http://localhost:8080/api/admin/reports/summary
 ```
 
 `GET /api/offices` lists the offices through the connection pool.
+
+`GET /api/admin/reports/summary` returns total, pending, rejected, and completed counts, plus pending requests per office.
