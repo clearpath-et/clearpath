@@ -34,6 +34,7 @@ Versions live in `pom.xml` `<properties>` — bump there, not in each dependency
 
 - JDK **17+**
 - Apache Maven **3.9+** *(or use the included Maven Wrapper — no global Maven needed)*
+- MySQL 8 with the `clearpath` database from `db/schema.sql`
 - (Optional) a local Tomcat 10.1 if you prefer deploying the WAR yourself
 
 ## Build the WAR
@@ -45,6 +46,18 @@ cd clearpath-api
 ```
 
 Artifact: `target/clearpath-api.war`
+
+## Database pool
+
+The API reads MySQL settings from the environment. Copy the names from `.env.example`. Do not commit a real password.
+
+```bash
+export CLEARPATH_DB_URL=jdbc:mysql://127.0.0.1:3306/clearpath
+export CLEARPATH_DB_USER=clearpath
+export CLEARPATH_DB_PASSWORD=your-local-password
+```
+
+If MySQL is down, or a variable is missing, startup fails with a clear message.
 
 ## Run locally (Tomcat 10.x via Cargo)
 
@@ -79,4 +92,7 @@ Stop with `Ctrl+C`.
 
 ```bash
 curl -s http://localhost:8080/api/health
+curl -s http://localhost:8080/api/offices
 ```
+
+`GET /api/offices` lists the offices through the connection pool.

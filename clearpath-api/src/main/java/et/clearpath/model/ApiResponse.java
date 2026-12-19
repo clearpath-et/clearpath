@@ -17,6 +17,10 @@ public final class ApiResponse<T> {
     return new ApiResponse<>(true, data);
   }
 
+  public static <T> ApiResponse<T> fail(T data) {
+    return new ApiResponse<>(false, data);
+  }
+
   public boolean isSuccess() {
     return success;
   }
