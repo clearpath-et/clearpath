@@ -1,15 +1,10 @@
 import type { Metadata } from "next";
-import { Fraunces, Outfit } from "next/font/google";
+import { Noto_Sans } from "next/font/google";
 import "./globals.css";
 
-const outfit = Outfit({
+const notoSans = Noto_Sans({
   subsets: ["latin"],
-  variable: "--font-outfit",
-});
-
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  variable: "--font-fraunces",
+  variable: "--font-noto",
 });
 
 export const metadata: Metadata = {
@@ -19,8 +14,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${outfit.variable} ${fraunces.variable} h-full`}>
-      <body className="min-h-full bg-sand font-sans text-ink antialiased">{children}</body>
+    <html lang="en" className={`${notoSans.variable} h-full`}>
+      <body className="min-h-full bg-background font-sans text-ink antialiased">{children}</body>
     </html>
   );
 }
