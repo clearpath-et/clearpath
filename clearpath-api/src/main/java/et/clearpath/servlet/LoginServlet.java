@@ -5,11 +5,11 @@ import et.clearpath.model.ApiException;
 import et.clearpath.model.LoginRequest;
 import et.clearpath.model.PublicUser;
 import et.clearpath.util.JsonUtil;
+import et.clearpath.util.PasswordUtil;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.mindrot.jbcrypt.BCrypt;
 
 import java.io.IOException;
 import java.sql.SQLException;
@@ -37,7 +37,7 @@ public class LoginServlet extends HttpServlet {
 
     try {
       UserDao.Account account = userDao.findForLogin(login);
-      if (account == null || !matches(password, account.passwordHash())) {
+      if (account == null || !PasswordUtil.matches(password, account.passwordHash())) {
         throw new ApiException(
             HttpServletResponse.SC_UNAUTHORIZED,
             "University ID or password is incorrect.");
@@ -53,17 +53,6 @@ public class LoginServlet extends HttpServlet {
       throw new ApiException(
           HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
           "Could not sign you in. Try again.");
-    }
-  }
-
-  private static boolean matches(String password, String hash) {
-    if (hash == null || hash.isBlank()) {
-      return false;
-    }
-    try {
-      return BCrypt.checkpw(password, hash);
-    } catch (IllegalArgumentException exception) {
-      return false;
     }
   }
 

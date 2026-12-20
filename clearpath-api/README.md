@@ -12,7 +12,7 @@ et.clearpath
 ├── service     ← HealthService
 ├── dao
 ├── model       ← ApiResponse, HealthStatus
-└── util        ← JsonUtil
+└── util        ← JsonUtil, PasswordUtil
 ```
 
 ## Libraries (PRD)
@@ -23,7 +23,7 @@ Versions live in `pom.xml` `<properties>` — bump there, not in each dependency
 | --- | --- |
 | **Gson** | JSON for request/response bodies |
 | **HikariCP** | Fast JDBC connection pool |
-| **jBCrypt** | Password hashing |
+| **jBCrypt** | Password hashing through `PasswordUtil` |
 | **java-jwt** (Auth0) | Create and verify JWTs |
 | **OpenPDF** | PDF generation (tickets / receipts) |
 | **ZXing** (`core` + `javase`) | QR / barcode encoding |
@@ -98,6 +98,8 @@ curl -s -X POST http://localhost:8080/api/auth/register -H "Content-Type: applic
 ```
 
 Success answers are `{ "success": true, "data": ... }`. Failures are `{ "success": false, "error": "plain message" }` with a real HTTP status.
+
+`PasswordUtil` hashes with BCrypt before a password is stored, and checks the hash on login. It refuses a password shorter than 8 characters. The API never returns the password or the hash.
 
 `GET /api/offices` lists the offices through the connection pool.
 
