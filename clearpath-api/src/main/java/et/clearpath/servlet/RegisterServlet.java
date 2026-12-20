@@ -4,11 +4,11 @@ import et.clearpath.dao.UserDao;
 import et.clearpath.model.ApiException;
 import et.clearpath.model.RegisterRequest;
 import et.clearpath.util.JsonUtil;
+import et.clearpath.util.PasswordUtil;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.mindrot.jbcrypt.BCrypt;
 
 import java.io.IOException;
 import java.sql.SQLException;
@@ -50,10 +50,10 @@ public class RegisterServlet extends HttpServlet {
           HttpServletResponse.SC_BAD_REQUEST,
           "Enter a phone number like +251 9XXXXXXXX or 07XXXXXXXX.");
     }
-    if (password.length() < 8) {
-      throw new ApiException(
-          HttpServletResponse.SC_BAD_REQUEST,
-          "Password must be at least 8 characters.");
+    try {
+      PasswordUtil.requireLength(password);
+    } catch (IllegalArgumentException exception) {
+      throw new ApiException(HttpServletResponse.SC_BAD_REQUEST, exception.getMessage());
     }
     if (departmentId == null || departmentId < 1) {
       throw new ApiException(HttpServletResponse.SC_BAD_REQUEST, "Select your department.");
@@ -71,7 +71,7 @@ public class RegisterServlet extends HttpServlet {
       if (userDao.emailTaken(email)) {
         throw new ApiException(HttpServletResponse.SC_BAD_REQUEST, "Email is already registered.");
       }
-      String hash = BCrypt.hashpw(password, BCrypt.gensalt());
+      String hash = PasswordUtil.hash(password);
       JsonUtil.writeOk(
           response,
           userDao.insertStudent(universityId, fullName, email, phone, hash, departmentId));
