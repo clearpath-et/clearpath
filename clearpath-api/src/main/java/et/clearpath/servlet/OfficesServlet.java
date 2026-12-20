@@ -1,9 +1,9 @@
 package et.clearpath.servlet;
 
 import et.clearpath.dao.OfficeDao;
-import et.clearpath.model.ApiResponse;
+import et.clearpath.model.ApiException;
 import et.clearpath.model.Office;
-import et.clearpath.util.JsonWriter;
+import et.clearpath.util.JsonUtil;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -26,12 +26,11 @@ public class OfficesServlet extends HttpServlet {
       throws IOException {
     try {
       List<Office> offices = officeDao.list();
-      JsonWriter.writeJson(response, HttpServletResponse.SC_OK, ApiResponse.ok(offices));
+      JsonUtil.writeOk(response, offices);
     } catch (SQLException exception) {
-      JsonWriter.writeJson(
-          response,
+      throw new ApiException(
           HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
-          ApiResponse.fail("Could not list offices"));
+          "Could not list offices.");
     }
   }
 }

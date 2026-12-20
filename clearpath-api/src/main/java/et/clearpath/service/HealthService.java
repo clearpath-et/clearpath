@@ -1,6 +1,5 @@
 package et.clearpath.service;
 
-import et.clearpath.model.ApiResponse;
 import et.clearpath.model.HealthStatus;
 
 /**
@@ -8,7 +7,7 @@ import et.clearpath.model.HealthStatus;
  */
 public class HealthService {
 
-  public ApiResponse<HealthStatus> check() {
-    return ApiResponse.ok(new HealthStatus("ok"));
+  public HealthStatus check() {
+    return new HealthStatus("ok");
   }
 }

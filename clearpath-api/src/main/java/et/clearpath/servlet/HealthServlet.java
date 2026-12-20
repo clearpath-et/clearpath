@@ -1,9 +1,8 @@
 package et.clearpath.servlet;
 
-import et.clearpath.model.ApiResponse;
 import et.clearpath.model.HealthStatus;
 import et.clearpath.service.HealthService;
-import et.clearpath.util.JsonWriter;
+import et.clearpath.util.JsonUtil;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,7 +21,7 @@ public class HealthServlet extends HttpServlet {
   @Override
   protected void doGet(HttpServletRequest request, HttpServletResponse response)
       throws IOException {
-    ApiResponse<HealthStatus> body = healthService.check();
-    JsonWriter.write(response, body);
+    HealthStatus status = healthService.check();
+    JsonUtil.writeOk(response, status);
   }
 }
