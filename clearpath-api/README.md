@@ -7,12 +7,12 @@ Java 17 Maven WAR for Tomcat **10.1** (Jakarta Servlet — `jakarta.servlet`, no
 ```
 et.clearpath
 ├── config
-├── filter
-├── servlet     ← HealthServlet
+├── filter      ← ApiErrorFilter
+├── servlet     ← HealthServlet, RegisterServlet, LoginServlet
 ├── service     ← HealthService
 ├── dao
 ├── model       ← ApiResponse, HealthStatus
-└── util        ← JsonWriter
+└── util        ← JsonUtil
 ```
 
 ## Libraries (PRD)
@@ -94,7 +94,10 @@ Stop with `Ctrl+C`.
 curl -s http://localhost:8080/api/health
 curl -s http://localhost:8080/api/offices
 curl -s http://localhost:8080/api/admin/reports/summary
+curl -s -X POST http://localhost:8080/api/auth/register -H "Content-Type: application/json" -d "{}"
 ```
+
+Success answers are `{ "success": true, "data": ... }`. Failures are `{ "success": false, "error": "plain message" }` with a real HTTP status.
 
 `GET /api/offices` lists the offices through the connection pool.
 
