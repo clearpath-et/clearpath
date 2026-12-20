@@ -100,7 +100,7 @@ export async function proxyToApi(request: Request, path: string[]): Promise<Resp
   const origin = apiOrigin();
   const target = upstreamUrl(origin, path, new URL(request.url).search);
   if (!target) {
-    return NextResponse.json({ success: false, data: { status: "not_ok" } }, { status: 400 });
+    return NextResponse.json({ success: false, error: "That API path was not found." }, { status: 400 });
   }
 
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
@@ -120,6 +120,9 @@ export async function proxyToApi(request: Request, path: string[]): Promise<Resp
       headers: forwardResponseHeaders(upstream.headers, origin, new URL(request.url).origin),
     });
   } catch {
-    return NextResponse.json({ success: false, data: { status: "not_ok" } }, { status: 502 });
+    return NextResponse.json(
+      { success: false, error: "The API did not answer. Try again." },
+      { status: 502 },
+    );
   }
 }

@@ -1,9 +1,9 @@
 package et.clearpath.servlet;
 
 import et.clearpath.dao.ReportDao;
-import et.clearpath.model.ApiResponse;
+import et.clearpath.model.ApiException;
 import et.clearpath.model.ReportSummary;
-import et.clearpath.util.JsonWriter;
+import et.clearpath.util.JsonUtil;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,12 +25,11 @@ public class ReportsServlet extends HttpServlet {
       throws IOException {
     try {
       ReportSummary summary = reportDao.summary();
-      JsonWriter.writeJson(response, HttpServletResponse.SC_OK, ApiResponse.ok(summary));
+      JsonUtil.writeOk(response, summary);
     } catch (SQLException exception) {
-      JsonWriter.writeJson(
-          response,
+      throw new ApiException(
           HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
-          ApiResponse.fail("Could not load the report"));
+          "Could not load the report.");
     }
   }
 }
