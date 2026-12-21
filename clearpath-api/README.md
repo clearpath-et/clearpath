@@ -106,6 +106,8 @@ curl -s -b cookies.txt -c cookies.txt -X POST http://localhost:8080/api/auth/log
 
 `POST /api/auth/login` accepts a university ID or email plus password. On success it sets an HttpOnly cookie with a signed JWT. `GET /api/auth/me` returns id, name, role, department, and office. `POST /api/auth/logout` clears the cookie. A wrong password returns a generic error.
 
+The same auth checks live in [`postman/ClearPath.postman_collection.json`](../postman/ClearPath.postman_collection.json). Import that collection and run the **Auth** folder.
+
 Success answers are `{ "success": true, "data": ... }`. Failures are `{ "success": false, "error": "plain message" }` with a real HTTP status.
 
 `PasswordUtil` hashes with BCrypt before a password is stored, and checks the hash on login. It refuses a password shorter than 8 characters. The API never returns the password or the hash.

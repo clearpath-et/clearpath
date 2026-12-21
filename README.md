@@ -36,3 +36,7 @@ These passwords are for the local demo only.
 ## Website
 
 Start the API, then the site. Open [http://localhost:3000/login](http://localhost:3000/login) to sign in with a university ID or email.
+
+## Postman
+
+Auth can be checked without the website. Import [`postman/ClearPath.postman_collection.json`](postman/ClearPath.postman_collection.json) and [`postman/ClearPath.local.postman_environment.json`](postman/ClearPath.local.postman_environment.json), then run the **Auth** folder. The steps are in [`postman/README.md`](postman/README.md).
