@@ -29,12 +29,17 @@ The folder covers:
 
 Register builds a unique university ID and email on each run, so you can run the folder more than once.
 
+## Run the Security folder
+
+Open **Security** and choose **Run folder**. It checks that `GET /api/offices` returns **401** with no cookie, then **200** after a seeded student logs in.
+
 ## Command line
 
 With the API running:
 
 ```bash
 npx newman run postman/ClearPath.postman_collection.json --folder Auth -e postman/ClearPath.local.postman_environment.json
+npx newman run postman/ClearPath.postman_collection.json --folder Security -e postman/ClearPath.local.postman_environment.json
 ```
 
 Add later API requests to this same collection.

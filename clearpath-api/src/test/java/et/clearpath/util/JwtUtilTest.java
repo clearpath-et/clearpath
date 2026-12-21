@@ -19,6 +19,14 @@ class JwtUtilTest {
   }
 
   @Test
+  void createdTokenKeepsTheRole() {
+    String token = JwtUtil.create(SECRET, 17L, "STUDENT", Instant.now().plusSeconds(60));
+    JwtUtil.Session session = JwtUtil.requireSession(SECRET, token);
+    assertEquals(17L, session.userId());
+    assertEquals("STUDENT", session.role());
+  }
+
+  @Test
   void tamperedTokenIsRejected() {
     String token = JwtUtil.create(SECRET, 17L, "STUDENT", Instant.now().plusSeconds(60));
     ApiException error = assertThrows(
