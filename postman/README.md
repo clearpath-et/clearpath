@@ -31,7 +31,11 @@ Register builds a unique university ID and email on each run, so you can run the
 
 ## Run the Security folder
 
-Open **Security** and choose **Run folder**. It checks that `GET /api/offices` returns **401** with no cookie, then **200** after a seeded student logs in.
+Open **Security** and choose **Run folder**. It checks that `GET /api/offices` returns **401** with no cookie. After the seeded student logs in, `/api/auth/me` still returns **200**, and the office API returns **403**.
+
+## Run the Roles folder
+
+Open **Roles** and choose **Run folder**. Keep the request order. It logs in as library staff, the department head, the registrar, and the admin. Staff and the department head still reach `GET /api/offices`. The admin still reaches `GET /api/admin/offices`. A wrong role gets **403**.
 
 ## Command line
 
@@ -40,6 +44,7 @@ With the API running:
 ```bash
 npx newman run postman/ClearPath.postman_collection.json --folder Auth -e postman/ClearPath.local.postman_environment.json
 npx newman run postman/ClearPath.postman_collection.json --folder Security -e postman/ClearPath.local.postman_environment.json
+npx newman run postman/ClearPath.postman_collection.json --folder Roles -e postman/ClearPath.local.postman_environment.json
 ```
 
 Add later API requests to this same collection.
