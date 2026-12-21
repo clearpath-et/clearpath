@@ -1,0 +1,40 @@
+# ClearPath Postman collection
+
+Use this when you want to check auth without clicking through the website.
+
+## Import
+
+1. Start MySQL with `db/schema.sql` and `db/seed.sql`.
+2. Start the API on port **8080**.
+3. Open Postman and import:
+   - [`ClearPath.postman_collection.json`](ClearPath.postman_collection.json)
+   - [`ClearPath.local.postman_environment.json`](ClearPath.local.postman_environment.json)
+4. Select the **ClearPath local** environment. `baseUrl` is `http://localhost:8080`.
+5. Leave the cookie jar on. Login stores the HttpOnly cookie there.
+
+## Run the Auth folder
+
+Open the **ClearPath** collection, open **Auth**, and choose **Run folder**. Keep the request order.
+
+The folder covers:
+
+- register success
+- duplicate university ID
+- login success
+- current user (`GET /api/auth/me`)
+- wrong password
+- logout
+- `/auth/me` after logout
+- `/auth/me` with no cookie, which must return **401**
+
+Register builds a unique university ID and email on each run, so you can run the folder more than once.
+
+## Command line
+
+With the API running:
+
+```bash
+npx newman run postman/ClearPath.postman_collection.json --folder Auth -e postman/ClearPath.local.postman_environment.json
+```
+
+Add later API requests to this same collection.
