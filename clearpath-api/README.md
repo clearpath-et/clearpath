@@ -7,7 +7,7 @@ Java 17 Maven WAR for Tomcat **10.1** (Jakarta Servlet — `jakarta.servlet`, no
 ```
 et.clearpath
 ├── config
-├── filter      ← ApiErrorFilter
+├── filter      ← ApiErrorFilter, AuthFilter
 ├── servlet     ← HealthServlet, RegisterServlet, LoginServlet, LogoutServlet, MeServlet, DepartmentsServlet
 ├── service     ← HealthService, RegisterService, AuthService
 ├── dao
@@ -93,14 +93,16 @@ Stop with `Ctrl+C`.
 
 ```bash
 curl -s http://localhost:8080/api/health
-curl -s http://localhost:8080/api/offices
-curl -s http://localhost:8080/api/admin/reports/summary
-curl -s http://localhost:8080/api/departments
 curl -s -X POST http://localhost:8080/api/auth/register -H "Content-Type: application/json" -d "{}"
 curl -s -c cookies.txt -X POST http://localhost:8080/api/auth/login -H "Content-Type: application/json" -d "{\"universityId\":\"UGR/1001/16\",\"password\":\"Selam123!\"}"
 curl -s -b cookies.txt http://localhost:8080/api/auth/me
+curl -s -b cookies.txt http://localhost:8080/api/offices
+curl -s -b cookies.txt http://localhost:8080/api/departments
+curl -s -b cookies.txt http://localhost:8080/api/admin/reports/summary
 curl -s -b cookies.txt -c cookies.txt -X POST http://localhost:8080/api/auth/logout
 ```
+
+`AuthFilter` blocks `/api/*` unless the login cookie is valid. Register, login, health, and `GET /verify/*` stay public. A missing, bad, or expired token returns 401.
 
 `POST /api/auth/register` creates a STUDENT and returns the public profile. It never returns the password hash.
 
@@ -112,8 +114,8 @@ Success answers are `{ "success": true, "data": ... }`. Failures are `{ "success
 
 `PasswordUtil` hashes with BCrypt before a password is stored, and checks the hash on login. It refuses a password shorter than 8 characters. The API never returns the password or the hash.
 
-`GET /api/offices` lists the offices through the connection pool.
+`GET /api/offices` lists the offices through the connection pool. It needs a login cookie.
 
-`GET /api/departments` lists the seed departments for the register form.
+`GET /api/departments` lists the seed departments. It needs a login cookie.
 
-`GET /api/admin/reports/summary` returns total, pending, rejected, and completed counts, plus pending requests per office.
+`GET /api/admin/reports/summary` returns total, pending, rejected, and completed counts, plus pending requests per office. It needs a login cookie.
