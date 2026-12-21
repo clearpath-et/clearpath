@@ -27,7 +27,11 @@ public final class JwtUtil {
   }
 
   public static long requireUserId(String token) {
-    return requireUserId(secret(), token);
+    return requireSession(token).userId();
+  }
+
+  public static Session requireSession(String token) {
+    return requireSession(secret(), token);
   }
 
   public static void requireSecret() {
@@ -45,6 +49,10 @@ public final class JwtUtil {
   }
 
   static long requireUserId(String secret, String token) {
+    return requireSession(secret, token).userId();
+  }
+
+  static Session requireSession(String secret, String token) {
     if (token == null || token.isBlank()) {
       throw unauthorized();
     }
@@ -53,10 +61,17 @@ public final class JwtUtil {
           .withIssuer(ISSUER)
           .build()
           .verify(token);
-      return Long.parseLong(jwt.getSubject());
+      String role = jwt.getClaim("role").asString();
+      if (role == null || role.isBlank()) {
+        throw unauthorized();
+      }
+      return new Session(Long.parseLong(jwt.getSubject()), role);
     } catch (JWTVerificationException | NumberFormatException exception) {
       throw unauthorized();
     }
+  }
+
+  public record Session(long userId, String role) {
   }
 
   private static String secret() {
