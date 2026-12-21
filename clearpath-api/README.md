@@ -8,8 +8,8 @@ Java 17 Maven WAR for Tomcat **10.1** (Jakarta Servlet — `jakarta.servlet`, no
 et.clearpath
 ├── config
 ├── filter      ← ApiErrorFilter
-├── servlet     ← HealthServlet, RegisterServlet, LoginServlet
-├── service     ← HealthService
+├── servlet     ← HealthServlet, RegisterServlet, LoginServlet, DepartmentsServlet
+├── service     ← HealthService, RegisterService
 ├── dao
 ├── model       ← ApiResponse, HealthStatus
 └── util        ← JsonUtil, PasswordUtil
@@ -94,13 +94,18 @@ Stop with `Ctrl+C`.
 curl -s http://localhost:8080/api/health
 curl -s http://localhost:8080/api/offices
 curl -s http://localhost:8080/api/admin/reports/summary
+curl -s http://localhost:8080/api/departments
 curl -s -X POST http://localhost:8080/api/auth/register -H "Content-Type: application/json" -d "{}"
 ```
+
+`POST /api/auth/register` creates a STUDENT and returns the public profile. It never returns the password hash.
 
 Success answers are `{ "success": true, "data": ... }`. Failures are `{ "success": false, "error": "plain message" }` with a real HTTP status.
 
 `PasswordUtil` hashes with BCrypt before a password is stored, and checks the hash on login. It refuses a password shorter than 8 characters. The API never returns the password or the hash.
 
 `GET /api/offices` lists the offices through the connection pool.
+
+`GET /api/departments` lists the seed departments for the register form.
 
 `GET /api/admin/reports/summary` returns total, pending, rejected, and completed counts, plus pending requests per office.
