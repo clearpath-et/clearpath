@@ -1,0 +1,65 @@
+package et.clearpath.filter;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class RolePathsTest {
+
+  @Test
+  void everyRoleKeepsSharedAccountApis() {
+    for (String role : new String[] {
+        "STUDENT", "OFFICE_STAFF", "DEPARTMENT_HEAD", "REGISTRAR", "ADMIN"}) {
+      assertTrue(RolePaths.allows(role, "GET", "/api/auth/me"));
+      assertTrue(RolePaths.allows(role, "POST", "/api/auth/logout"));
+      assertTrue(RolePaths.allows(role, "GET", "/api/departments"));
+    }
+  }
+
+  @Test
+  void studentCannotCallOfficeRegistrarOrAdminApis() {
+    assertFalse(RolePaths.allows("STUDENT", "GET", "/api/offices"));
+    assertFalse(RolePaths.allows("STUDENT", "GET", "/api/office/steps"));
+    assertFalse(RolePaths.allows("STUDENT", "POST", "/api/steps/4/approve"));
+    assertFalse(RolePaths.allows("STUDENT", "GET", "/api/registrar/requests"));
+    assertFalse(RolePaths.allows("STUDENT", "GET", "/api/admin/offices"));
+    assertFalse(RolePaths.allows("STUDENT", "GET", "/api/admin/reports/summary"));
+  }
+
+  @Test
+  void studentStillReachesOwnRequestApis() {
+    assertTrue(RolePaths.allows("STUDENT", "POST", "/api/requests"));
+    assertTrue(RolePaths.allows("STUDENT", "GET", "/api/requests/mine"));
+    assertTrue(RolePaths.allows("STUDENT", "GET", "/api/requests/12"));
+  }
+
+  @Test
+  void officeStaffAndDepartmentHeadReachOfficeApis() {
+    assertTrue(RolePaths.allows("OFFICE_STAFF", "GET", "/api/offices"));
+    assertTrue(RolePaths.allows("OFFICE_STAFF", "GET", "/api/office/steps"));
+    assertTrue(RolePaths.allows("DEPARTMENT_HEAD", "GET", "/api/offices"));
+    assertTrue(RolePaths.allows("DEPARTMENT_HEAD", "POST", "/api/steps/4/reject"));
+    assertFalse(RolePaths.allows("OFFICE_STAFF", "GET", "/api/admin/offices"));
+    assertFalse(RolePaths.allows("DEPARTMENT_HEAD", "GET", "/api/registrar/requests"));
+    assertFalse(RolePaths.allows("OFFICE_STAFF", "GET", "/api/requests/mine"));
+  }
+
+  @Test
+  void registrarReachesFinalApprovalApis() {
+    assertTrue(RolePaths.allows("REGISTRAR", "GET", "/api/registrar/requests"));
+    assertTrue(RolePaths.allows("REGISTRAR", "POST", "/api/requests/12/finalize"));
+    assertFalse(RolePaths.allows("REGISTRAR", "GET", "/api/offices"));
+    assertFalse(RolePaths.allows("REGISTRAR", "GET", "/api/admin/users"));
+    assertFalse(RolePaths.allows("STUDENT", "POST", "/api/requests/12/finalize"));
+  }
+
+  @Test
+  void adminReachesUserManagementApis() {
+    assertTrue(RolePaths.allows("ADMIN", "GET", "/api/admin/offices"));
+    assertTrue(RolePaths.allows("ADMIN", "GET", "/api/admin/users"));
+    assertTrue(RolePaths.allows("ADMIN", "GET", "/api/admin/reports/summary"));
+    assertFalse(RolePaths.allows("ADMIN", "GET", "/api/offices"));
+    assertFalse(RolePaths.allows("STUDENT", "GET", "/api/admin/users"));
+  }
+}
