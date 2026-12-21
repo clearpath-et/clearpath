@@ -1,0 +1,139 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Field } from "@/components/ui/field";
+import { Toast } from "@/components/ui/toast";
+import {
+  submitLogin,
+  validateLoginForm,
+  type LoginFieldErrors,
+  type LoginFieldName,
+  type LoginFormValues,
+} from "@/lib/login";
+
+const INITIAL_VALUES: LoginFormValues = {
+  identifier: "",
+  password: "",
+};
+
+export function LoginForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const justRegistered = searchParams.get("registered") === "1";
+  const [values, setValues] = useState<LoginFormValues>(INITIAL_VALUES);
+  const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [showRegistered, setShowRegistered] = useState(justRegistered);
+
+  function updateField(name: LoginFieldName, value: string) {
+    setValues((prev) => ({ ...prev, [name]: value }));
+    if (fieldErrors[name]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[name];
+        return next;
+      });
+    }
+    if (errorMessage) setErrorMessage(null);
+  }
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorMessage(null);
+    setShowRegistered(false);
+
+    const validation = validateLoginForm(values);
+    if (!validation.success) {
+      setFieldErrors(validation.fieldErrors);
+      return;
+    }
+
+    setFieldErrors({});
+    setSubmitting(true);
+
+    const outcome = await submitLogin(validation.data);
+    if (outcome.ok) {
+      router.push(outcome.redirectTo);
+      router.refresh();
+      return;
+    }
+
+    setSubmitting(false);
+    setFieldErrors(outcome.fieldErrors);
+    setErrorMessage(outcome.message);
+  }
+
+  return (
+    <Card>
+      <div className="mb-6">
+        <p className="text-xs font-medium tracking-[0.22em] text-primary uppercase">Account</p>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Log in</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted">
+          Use your university ID or email, then your password.
+        </p>
+      </div>
+
+      <div className="mb-6 min-h-24" aria-live="polite">
+        {errorMessage ? (
+          <Toast
+            tone="error"
+            title="Could not log in"
+            message={errorMessage}
+            onDismiss={() => setErrorMessage(null)}
+          />
+        ) : showRegistered ? (
+          <Toast
+            tone="success"
+            title="Account created"
+            message="Log in with the university ID or email you just registered."
+            onDismiss={() => setShowRegistered(false)}
+          />
+        ) : null}
+      </div>
+
+      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <Field
+          id="login-identifier"
+          name="identifier"
+          label="University ID or email"
+          placeholder="UGR/1001/16"
+          autoComplete="username"
+          required
+          value={values.identifier}
+          onChange={(event) => updateField("identifier", event.target.value)}
+          error={fieldErrors.identifier}
+          hint="Students use the ID on the student card. Staff can use email."
+        />
+
+        <Field
+          id="login-password"
+          name="password"
+          type="password"
+          label="Password"
+          autoComplete="current-password"
+          required
+          value={values.password}
+          onChange={(event) => updateField("password", event.target.value)}
+          error={fieldErrors.password}
+        />
+
+        <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+          <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
+            {submitting ? "Signing in..." : "Log in"}
+          </Button>
+          <p className="text-sm text-muted">
+            Need an account?{" "}
+            <Link href="/register" className="font-medium text-primary hover:underline">
+              Register
+            </Link>
+          </p>
+        </div>
+      </form>
+    </Card>
+  );
+}
