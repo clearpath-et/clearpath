@@ -32,3 +32,7 @@ These passwords are for the local demo only.
 | Registrar | `REG/0001` | `Registrar123!` |
 | Student, Selam | `UGR/1001/16` | `Selam123!` |
 | Other students | `UGR/1002/16` to `UGR/1010/16` | `Student123!` |
+
+## Website
+
+Start the API, then the site. Open [http://localhost:3000/login](http://localhost:3000/login) to sign in with a university ID or email.
