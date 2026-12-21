@@ -7,6 +7,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
 import java.sql.Statement;
 
 /**
@@ -49,14 +50,24 @@ public class UserDao {
       statement.executeUpdate();
       try (ResultSet keys = statement.getGeneratedKeys()) {
         keys.next();
-        return new PublicUser(keys.getLong(1), universityId, fullName, email, "STUDENT", true);
+        return new PublicUser(
+            keys.getLong(1),
+            universityId,
+            fullName,
+            email,
+            phone,
+            "STUDENT",
+            departmentId,
+            true);
       }
+    } catch (SQLIntegrityConstraintViolationException exception) {
+      throw exception;
     }
   }
 
   public Account findForLogin(String login) throws SQLException {
     String sql = """
-        SELECT id, university_id, full_name, email, role, active, password_hash
+        SELECT id, university_id, full_name, email, phone, role, department_id, active, password_hash
         FROM users
         WHERE university_id = ? OR email = ?
         """;
@@ -68,13 +79,16 @@ public class UserDao {
         if (!rows.next()) {
           return null;
         }
+        Long departmentId = rows.getObject("department_id", Long.class);
         return new Account(
             new PublicUser(
                 rows.getLong("id"),
                 rows.getString("university_id"),
                 rows.getString("full_name"),
                 rows.getString("email"),
+                rows.getString("phone"),
                 rows.getString("role"),
+                departmentId,
                 rows.getInt("active") == 1),
             rows.getString("password_hash"));
       }
