@@ -8,11 +8,11 @@ Java 17 Maven WAR for Tomcat **10.1** (Jakarta Servlet — `jakarta.servlet`, no
 et.clearpath
 ├── config
 ├── filter      ← ApiErrorFilter
-├── servlet     ← HealthServlet, RegisterServlet, LoginServlet, DepartmentsServlet
-├── service     ← HealthService, RegisterService
+├── servlet     ← HealthServlet, RegisterServlet, LoginServlet, LogoutServlet, MeServlet, DepartmentsServlet
+├── service     ← HealthService, RegisterService, AuthService
 ├── dao
-├── model       ← ApiResponse, HealthStatus
-└── util        ← JsonUtil, PasswordUtil
+├── model       ← ApiResponse, HealthStatus, CurrentUser
+└── util        ← JsonUtil, PasswordUtil, JwtUtil
 ```
 
 ## Libraries (PRD)
@@ -55,9 +55,10 @@ The API reads MySQL settings from the environment. Copy the names from `.env.exa
 export CLEARPATH_DB_URL=jdbc:mysql://127.0.0.1:3306/clearpath
 export CLEARPATH_DB_USER=clearpath
 export CLEARPATH_DB_PASSWORD=your-local-password
+export CLEARPATH_JWT_SECRET=replace-with-a-long-local-secret
 ```
 
-If MySQL is down, or a variable is missing, startup fails with a clear message.
+If MySQL is down, or a variable is missing, startup fails with a clear message. `CLEARPATH_JWT_SECRET` must be at least 16 characters.
 
 ## Run locally (Tomcat 10.x via Cargo)
 
@@ -96,9 +97,14 @@ curl -s http://localhost:8080/api/offices
 curl -s http://localhost:8080/api/admin/reports/summary
 curl -s http://localhost:8080/api/departments
 curl -s -X POST http://localhost:8080/api/auth/register -H "Content-Type: application/json" -d "{}"
+curl -s -c cookies.txt -X POST http://localhost:8080/api/auth/login -H "Content-Type: application/json" -d "{\"universityId\":\"UGR/1001/16\",\"password\":\"Selam123!\"}"
+curl -s -b cookies.txt http://localhost:8080/api/auth/me
+curl -s -b cookies.txt -c cookies.txt -X POST http://localhost:8080/api/auth/logout
 ```
 
 `POST /api/auth/register` creates a STUDENT and returns the public profile. It never returns the password hash.
+
+`POST /api/auth/login` accepts a university ID or email plus password. On success it sets an HttpOnly cookie with a signed JWT. `GET /api/auth/me` returns id, name, role, department, and office. `POST /api/auth/logout` clears the cookie. A wrong password returns a generic error.
 
 Success answers are `{ "success": true, "data": ... }`. Failures are `{ "success": false, "error": "plain message" }` with a real HTTP status.
 
