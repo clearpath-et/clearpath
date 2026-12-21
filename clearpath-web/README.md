@@ -28,6 +28,8 @@ Open [http://localhost:3000/ui](http://localhost:3000/ui) to see the shared butt
 
 Open [http://localhost:3000/admin/reports](http://localhost:3000/admin/reports) for the report cards and the pending-per-office chart. The page reads `GET /api/admin/reports/summary` on this same origin.
 
+Open [http://localhost:3000/login](http://localhost:3000/login) to sign in with a university ID or email. The form posts to `POST /api/auth/login` on this same origin, so the HttpOnly cookie stays on port 3000.
+
 ## Proxy
 
 `app/api/[...path]/route.ts` forwards `/api/*` to Tomcat and copies cookies both ways:
