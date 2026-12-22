@@ -7,7 +7,6 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
-import jakarta.servlet.annotation.WebFilter;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
@@ -15,7 +14,6 @@ import java.io.IOException;
 /**
  * Turns API exceptions into {@code { "success": false, "error": "..." }}.
  */
-@WebFilter(filterName = "ApiErrorFilter", urlPatterns = "/api/*")
 public class ApiErrorFilter implements Filter {
 
   @Override

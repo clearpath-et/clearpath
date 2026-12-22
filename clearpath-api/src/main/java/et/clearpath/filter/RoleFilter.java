@@ -9,7 +9,6 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
-import jakarta.servlet.annotation.WebFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -18,7 +17,6 @@ import java.io.IOException;
 /**
  * Blocks a signed-in user from another role's API. Office ownership is checked later.
  */
-@WebFilter(filterName = "RoleFilter", urlPatterns = "/api/*")
 public class RoleFilter implements Filter {
 
   static final String FORBIDDEN = "You do not have access to this API.";
