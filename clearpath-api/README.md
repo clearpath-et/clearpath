@@ -7,7 +7,7 @@ Java 17 Maven WAR for Tomcat **10.1** (Jakarta Servlet — `jakarta.servlet`, no
 ```
 et.clearpath
 ├── config
-├── filter      ← ApiErrorFilter, AuthFilter
+├── filter      ← ApiErrorFilter, AuthFilter, RoleFilter
 ├── servlet     ← HealthServlet, RegisterServlet, LoginServlet, LogoutServlet, MeServlet, DepartmentsServlet
 ├── service     ← HealthService, RegisterService, AuthService
 ├── dao
@@ -97,25 +97,30 @@ curl -s -X POST http://localhost:8080/api/auth/register -H "Content-Type: applic
 curl -s -c cookies.txt -X POST http://localhost:8080/api/auth/login -H "Content-Type: application/json" -d "{\"universityId\":\"UGR/1001/16\",\"password\":\"Selam123!\"}"
 curl -s -b cookies.txt http://localhost:8080/api/auth/me
 curl -s -b cookies.txt http://localhost:8080/api/offices
+curl -s -c staff.txt -X POST http://localhost:8080/api/auth/login -H "Content-Type: application/json" -d "{\"universityId\":\"LIB/0001\",\"password\":\"Library123!\"}"
+curl -s -b staff.txt http://localhost:8080/api/offices
 curl -s -b cookies.txt http://localhost:8080/api/departments
-curl -s -b cookies.txt http://localhost:8080/api/admin/reports/summary
+curl -s -c admin.txt -X POST http://localhost:8080/api/auth/login -H "Content-Type: application/json" -d "{\"universityId\":\"ADM/0001\",\"password\":\"Admin123!\"}"
+curl -s -b admin.txt http://localhost:8080/api/admin/reports/summary
 curl -s -b cookies.txt -c cookies.txt -X POST http://localhost:8080/api/auth/logout
 ```
 
 `AuthFilter` blocks `/api/*` unless the login cookie is valid. Register, login, health, and `GET /verify/*` stay public. A missing, bad, or expired token returns 401.
 
+`RoleFilter` then checks the signed-in role. A student cannot call office, registrar, or admin APIs. The wrong role returns 403. Each role still reaches its own APIs. The service must still check office ownership later.
+
 `POST /api/auth/register` creates a STUDENT and returns the public profile. It never returns the password hash.
 
 `POST /api/auth/login` accepts a university ID or email plus password. On success it sets an HttpOnly cookie with a signed JWT. `GET /api/auth/me` returns id, name, role, department, and office. `POST /api/auth/logout` clears the cookie. A wrong password returns a generic error.
 
-The same auth checks live in [`postman/ClearPath.postman_collection.json`](../postman/ClearPath.postman_collection.json). Import that collection and run the **Auth** folder.
+The same auth and role checks live in [`postman/ClearPath.postman_collection.json`](../postman/ClearPath.postman_collection.json). Import that collection and run the **Auth**, **Security**, and **Roles** folders.
 
 Success answers are `{ "success": true, "data": ... }`. Failures are `{ "success": false, "error": "plain message" }` with a real HTTP status.
 
 `PasswordUtil` hashes with BCrypt before a password is stored, and checks the hash on login. It refuses a password shorter than 8 characters. The API never returns the password or the hash.
 
-`GET /api/offices` lists the offices through the connection pool. It needs a login cookie.
+`GET /api/offices` lists the offices through the connection pool. It is for office staff and the department head. A student login returns 403.
 
 `GET /api/departments` lists the seed departments. It needs a login cookie.
 
-`GET /api/admin/reports/summary` returns total, pending, rejected, and completed counts, plus pending requests per office. It needs a login cookie.
+`GET /api/admin/reports/summary` returns total, pending, rejected, and completed counts, plus pending requests per office. It is for admin. A student login returns 403.
