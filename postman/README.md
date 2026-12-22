@@ -37,6 +37,10 @@ Open **Security** and choose **Run folder**. It checks that `GET /api/offices` r
 
 Open **Roles** and choose **Run folder**. Keep the request order. It logs in as library staff, the department head, the registrar, and the admin. Staff and the department head still reach `GET /api/offices`. The admin still reaches `GET /api/admin/offices`. A wrong role gets **403**.
 
+## Run the CORS folder
+
+Open **CORS** and choose **Run folder**. It checks that `http://localhost:3000` can call the API with credentials, that a login preflight returns **200**, and that a different origin is rejected.
+
 ## Command line
 
 With the API running:
@@ -45,6 +49,7 @@ With the API running:
 npx newman run postman/ClearPath.postman_collection.json --folder Auth -e postman/ClearPath.local.postman_environment.json
 npx newman run postman/ClearPath.postman_collection.json --folder Security -e postman/ClearPath.local.postman_environment.json
 npx newman run postman/ClearPath.postman_collection.json --folder Roles -e postman/ClearPath.local.postman_environment.json
+npx newman run postman/ClearPath.postman_collection.json --folder CORS -e postman/ClearPath.local.postman_environment.json
 ```
 
 Add later API requests to this same collection.

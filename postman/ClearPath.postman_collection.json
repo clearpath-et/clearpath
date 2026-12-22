@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "b4e91c22-6d70-4a8f-91ab-clearpathauth",
     "name": "ClearPath",
-    "description": "ClearPath API checks. Import this collection, keep the cookie jar on, and run the Auth, Security, and Roles folders in order. Add later API requests to this same collection.",
+    "description": "ClearPath API checks. Import this collection, keep the cookie jar on, and run the Auth, Security, Roles, and CORS folders in order. Add later API requests to this same collection.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -896,6 +896,117 @@
               }
             ],
             "url": "{{baseUrl}}/api/admin/offices"
+          }
+        }
+      ]
+    },
+    {
+      "name": "CORS",
+      "description": "The Next.js origin on port 3000 may call the API with credentials. A different origin is rejected.",
+      "item": [
+        {
+          "name": "Health from the Next.js origin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('port 3000 may call the API with credentials', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql('http://localhost:3000');",
+                  "  pm.expect(pm.response.headers.get('Access-Control-Allow-Credentials')).to.eql('true');",
+                  "  pm.expect(pm.response.json().data.status).to.eql('ok');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "http://localhost:3000"
+              }
+            ],
+            "url": "{{baseUrl}}/api/health"
+          }
+        },
+        {
+          "name": "Login preflight from the Next.js origin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('preflight from port 3000 returns 200 and CORS headers', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql('http://localhost:3000');",
+                  "  pm.expect(pm.response.headers.get('Access-Control-Allow-Credentials')).to.eql('true');",
+                  "  pm.expect(pm.response.headers.get('Access-Control-Allow-Methods')).to.include('POST');",
+                  "  pm.expect(pm.response.headers.get('Access-Control-Allow-Headers')).to.include('Content-Type');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "OPTIONS",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:3000"
+              },
+              {
+                "key": "Access-Control-Request-Method",
+                "value": "POST"
+              },
+              {
+                "key": "Access-Control-Request-Headers",
+                "value": "content-type"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Health from a different origin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('a different origin is rejected', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.error).to.eql('This origin cannot call the API.');",
+                  "  pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.be.oneOf([null, undefined]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "http://evil.example"
+              }
+            ],
+            "url": "{{baseUrl}}/api/health"
           }
         }
       ]
