@@ -1,0 +1,276 @@
+package et.clearpath.dao;
+
+import et.clearpath.config.DbConfig;
+import et.clearpath.model.ClearanceRequest;
+import et.clearpath.model.ClearanceStep;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
+import java.sql.Statement;
+import java.sql.Timestamp;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Creates a request and its four office steps in one transaction.
+ */
+public class ClearanceRequestDao {
+
+  static final List<String> STEP_TYPES = List.of(
+      "LIBRARY", "DORMITORY", "CAFETERIA", "DEPARTMENT");
+
+  private static final DateTimeFormatter ISO = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
+
+  public boolean hasActiveRequest(long studentId, String academicYear) throws SQLException {
+    String sql = """
+        SELECT 1
+        FROM clearance_requests
+        WHERE student_id = ? AND academic_year = ?
+          AND status NOT IN ('COMPLETED', 'CANCELLED')
+        """;
+    try (Connection connection = DbConfig.getConnection();
+         PreparedStatement statement = connection.prepareStatement(sql)) {
+      statement.setLong(1, studentId);
+      statement.setString(2, academicYear);
+      try (ResultSet rows = statement.executeQuery()) {
+        return rows.next();
+      }
+    }
+  }
+
+  public ClearanceRequest submit(long studentId, String type, String academicYear)
+      throws SQLException {
+    try (Connection connection = DbConfig.getConnection()) {
+      boolean previousAutoCommit = connection.getAutoCommit();
+      connection.setAutoCommit(false);
+      try {
+        if (hasActiveRequest(connection, studentId, academicYear)) {
+          throw new ActiveRequestExistsException();
+        }
+
+        Map<String, OfficeRow> offices = loadStepOffices(connection);
+        long requestId = insertDraft(connection, studentId, type, academicYear);
+        insertPendingSteps(connection, requestId, offices);
+        markSubmitted(connection, requestId);
+        markInProgress(connection, requestId);
+
+        ClearanceRequest created = readRequest(connection, requestId);
+        if (created.getSteps().size() != 4) {
+          throw new SQLException("A request must have exactly four office steps.");
+        }
+
+        connection.commit();
+        return created;
+      } catch (SQLException | RuntimeException exception) {
+        rollbackQuietly(connection);
+        throw exception;
+      } finally {
+        connection.setAutoCommit(previousAutoCommit);
+      }
+    }
+  }
+
+  private boolean hasActiveRequest(Connection connection, long studentId, String academicYear)
+      throws SQLException {
+    String sql = """
+        SELECT 1
+        FROM clearance_requests
+        WHERE student_id = ? AND academic_year = ?
+          AND status NOT IN ('COMPLETED', 'CANCELLED')
+        FOR UPDATE
+        """;
+    try (PreparedStatement statement = connection.prepareStatement(sql)) {
+      statement.setLong(1, studentId);
+      statement.setString(2, academicYear);
+      try (ResultSet rows = statement.executeQuery()) {
+        return rows.next();
+      }
+    }
+  }
+
+  private Map<String, OfficeRow> loadStepOffices(Connection connection) throws SQLException {
+    String sql = """
+        SELECT id, name, type
+        FROM offices
+        WHERE type IN ('LIBRARY', 'DORMITORY', 'CAFETERIA', 'DEPARTMENT')
+        """;
+    Map<String, OfficeRow> found = new LinkedHashMap<>();
+    try (PreparedStatement statement = connection.prepareStatement(sql);
+         ResultSet rows = statement.executeQuery()) {
+      while (rows.next()) {
+        found.put(
+            rows.getString("type"),
+            new OfficeRow(rows.getLong("id"), rows.getString("name"), rows.getString("type")));
+      }
+    }
+
+    Map<String, OfficeRow> ordered = new LinkedHashMap<>();
+    for (String type : STEP_TYPES) {
+      OfficeRow office = found.get(type);
+      if (office == null) {
+        throw new SQLException("The four clearance offices are not set up.");
+      }
+      ordered.put(type, office);
+    }
+    return ordered;
+  }
+
+  private long insertDraft(Connection connection, long studentId, String type, String academicYear)
+      throws SQLException {
+    String sql = """
+        INSERT INTO clearance_requests (student_id, type, academic_year, status)
+        VALUES (?, ?, ?, 'DRAFT')
+        """;
+    try (PreparedStatement statement =
+             connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+      statement.setLong(1, studentId);
+      statement.setString(2, type);
+      statement.setString(3, academicYear);
+      statement.executeUpdate();
+      try (ResultSet keys = statement.getGeneratedKeys()) {
+        if (!keys.next()) {
+          throw new SQLException("The request id was not created.");
+        }
+        return keys.getLong(1);
+      }
+    } catch (SQLIntegrityConstraintViolationException exception) {
+      if (isActiveYearConflict(exception)) {
+        throw new ActiveRequestExistsException(exception);
+      }
+      throw exception;
+    }
+  }
+
+  private void insertPendingSteps(
+      Connection connection, long requestId, Map<String, OfficeRow> offices) throws SQLException {
+    String sql = """
+        INSERT INTO clearance_steps (request_id, office_id, status)
+        VALUES (?, ?, 'PENDING')
+        """;
+    try (PreparedStatement statement = connection.prepareStatement(sql)) {
+      for (OfficeRow office : offices.values()) {
+        statement.setLong(1, requestId);
+        statement.setLong(2, office.id());
+        statement.addBatch();
+      }
+      int[] written = statement.executeBatch();
+      if (written.length != 4) {
+        throw new SQLException("The four office steps were not saved.");
+      }
+      for (int count : written) {
+        if (count == Statement.EXECUTE_FAILED) {
+          throw new SQLException("An office step could not be saved.");
+        }
+      }
+    }
+  }
+
+  private void markSubmitted(Connection connection, long requestId) throws SQLException {
+    String sql = """
+        UPDATE clearance_requests
+        SET status = 'SUBMITTED', submitted_at = NOW()
+        WHERE id = ?
+        """;
+    updateStatus(connection, sql, requestId);
+  }
+
+  private void markInProgress(Connection connection, long requestId) throws SQLException {
+    String sql = "UPDATE clearance_requests SET status = 'IN_PROGRESS' WHERE id = ?";
+    updateStatus(connection, sql, requestId);
+  }
+
+  private void updateStatus(Connection connection, String sql, long requestId) throws SQLException {
+    try (PreparedStatement statement = connection.prepareStatement(sql)) {
+      statement.setLong(1, requestId);
+      if (statement.executeUpdate() != 1) {
+        throw new SQLException("The request status could not be updated.");
+      }
+    }
+  }
+
+  private ClearanceRequest readRequest(Connection connection, long requestId) throws SQLException {
+    String requestSql = """
+        SELECT id, type, academic_year, status, submitted_at
+        FROM clearance_requests
+        WHERE id = ?
+        """;
+    try (PreparedStatement statement = connection.prepareStatement(requestSql)) {
+      statement.setLong(1, requestId);
+      try (ResultSet rows = statement.executeQuery()) {
+        if (!rows.next()) {
+          throw new SQLException("The saved request could not be read.");
+        }
+        return new ClearanceRequest(
+            rows.getLong("id"),
+            rows.getString("type"),
+            rows.getString("academic_year"),
+            rows.getString("status"),
+            formatTime(rows.getTimestamp("submitted_at")),
+            readSteps(connection, requestId));
+      }
+    }
+  }
+
+  private List<ClearanceStep> readSteps(Connection connection, long requestId) throws SQLException {
+    String sql = """
+        SELECT s.id, s.office_id, o.name, o.type, s.status, s.comment, s.decided_at
+        FROM clearance_steps s
+        JOIN offices o ON o.id = s.office_id
+        WHERE s.request_id = ?
+        ORDER BY FIELD(o.type, 'LIBRARY', 'DORMITORY', 'CAFETERIA', 'DEPARTMENT')
+        """;
+    List<ClearanceStep> steps = new ArrayList<>();
+    try (PreparedStatement statement = connection.prepareStatement(sql)) {
+      statement.setLong(1, requestId);
+      try (ResultSet rows = statement.executeQuery()) {
+        while (rows.next()) {
+          steps.add(new ClearanceStep(
+              rows.getLong("id"),
+              rows.getLong("office_id"),
+              rows.getString("name"),
+              rows.getString("type"),
+              rows.getString("status"),
+              rows.getString("comment"),
+              formatTime(rows.getTimestamp("decided_at"))));
+        }
+      }
+    }
+    return steps;
+  }
+
+  private static String formatTime(Timestamp value) {
+    return value == null ? null : ISO.format(value.toLocalDateTime());
+  }
+
+  private static boolean isActiveYearConflict(SQLException exception) {
+    String message = exception.getMessage() == null ? "" : exception.getMessage().toLowerCase();
+    return message.contains("uq_requests_active_student_year");
+  }
+
+  private static void rollbackQuietly(Connection connection) {
+    try {
+      connection.rollback();
+    } catch (SQLException ignored) {
+      // The caller still sees the original failure.
+    }
+  }
+
+  private record OfficeRow(long id, String name, String type) {
+  }
+
+  public static final class ActiveRequestExistsException extends SQLException {
+    public ActiveRequestExistsException() {
+      super("An active request already exists for this academic year.");
+    }
+
+    public ActiveRequestExistsException(Throwable cause) {
+      super("An active request already exists for this academic year.", cause);
+    }
+  }
+}

@@ -41,6 +41,10 @@ Open **Roles** and choose **Run folder**. Keep the request order. It logs in as 
 
 Open **CORS** and choose **Run folder**. It checks that `http://localhost:3000` can call the API with credentials, that a login preflight returns **200**, and that a different origin is rejected.
 
+## Run the Requests folder
+
+Open **Requests** and choose **Run folder**. Keep the request order. It registers a unique student, logs in, and posts `POST /api/requests`. One call must create a request in `IN_PROGRESS` with four `PENDING` steps: Library, Dormitory, Cafeteria, and Department. A second submit for the same academic year must return **409** and add no extra request. Library staff get **403**. A missing cookie gets **401**.
+
 ## Command line
 
 With the API running:
@@ -50,6 +54,7 @@ npx newman run postman/ClearPath.postman_collection.json --folder Auth -e postma
 npx newman run postman/ClearPath.postman_collection.json --folder Security -e postman/ClearPath.local.postman_environment.json
 npx newman run postman/ClearPath.postman_collection.json --folder Roles -e postman/ClearPath.local.postman_environment.json
 npx newman run postman/ClearPath.postman_collection.json --folder CORS -e postman/ClearPath.local.postman_environment.json
+npx newman run postman/ClearPath.postman_collection.json --folder Requests -e postman/ClearPath.local.postman_environment.json
 ```
 
 Add later API requests to this same collection.
