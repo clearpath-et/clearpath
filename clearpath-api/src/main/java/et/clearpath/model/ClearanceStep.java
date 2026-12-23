@@ -11,6 +11,7 @@ public final class ClearanceStep {
   private final String officeType;
   private final String status;
   private final String comment;
+  private final StepReviewer reviewer;
   private final String decidedAt;
 
   public ClearanceStep(
@@ -20,6 +21,7 @@ public final class ClearanceStep {
       String officeType,
       String status,
       String comment,
+      StepReviewer reviewer,
       String decidedAt) {
     this.id = id;
     this.officeId = officeId;
@@ -27,6 +29,7 @@ public final class ClearanceStep {
     this.officeType = officeType;
     this.status = status;
     this.comment = comment;
+    this.reviewer = reviewer;
     this.decidedAt = decidedAt;
   }
 
@@ -52,6 +55,10 @@ public final class ClearanceStep {
 
   public String getComment() {
     return comment;
+  }
+
+  public StepReviewer getReviewer() {
+    return reviewer;
   }
 
   public String getDecidedAt() {

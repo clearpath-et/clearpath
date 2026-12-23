@@ -3,6 +3,7 @@ package et.clearpath.dao;
 import et.clearpath.config.DbConfig;
 import et.clearpath.model.ClearanceRequest;
 import et.clearpath.model.ClearanceStep;
+import et.clearpath.model.StepReviewer;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -38,6 +39,69 @@ public class ClearanceRequestDao {
          PreparedStatement statement = connection.prepareStatement(sql)) {
       statement.setLong(1, studentId);
       statement.setString(2, academicYear);
+      try (ResultSet rows = statement.executeQuery()) {
+        return rows.next();
+      }
+    }
+  }
+
+  public List<ClearanceRequest> findByStudent(long studentId) throws SQLException {
+    String sql = """
+        SELECT id
+        FROM clearance_requests
+        WHERE student_id = ?
+        ORDER BY id DESC
+        """;
+    List<Long> ids = new ArrayList<>();
+    try (Connection connection = DbConfig.getConnection();
+         PreparedStatement statement = connection.prepareStatement(sql)) {
+      statement.setLong(1, studentId);
+      try (ResultSet rows = statement.executeQuery()) {
+        while (rows.next()) {
+          ids.add(rows.getLong("id"));
+        }
+      }
+      List<ClearanceRequest> requests = new ArrayList<>();
+      for (Long id : ids) {
+        requests.add(readRequest(connection, id));
+      }
+      return requests;
+    }
+  }
+
+  public StoredRequest findById(long requestId) throws SQLException {
+    String sql = """
+        SELECT r.id, r.student_id, u.department_id
+        FROM clearance_requests r
+        JOIN users u ON u.id = r.student_id
+        WHERE r.id = ?
+        """;
+    try (Connection connection = DbConfig.getConnection();
+         PreparedStatement statement = connection.prepareStatement(sql)) {
+      statement.setLong(1, requestId);
+      try (ResultSet rows = statement.executeQuery()) {
+        if (!rows.next()) {
+          return null;
+        }
+        Long departmentId = rows.getObject("department_id", Long.class);
+        return new StoredRequest(
+            rows.getLong("student_id"),
+            departmentId,
+            readRequest(connection, requestId));
+      }
+    }
+  }
+
+  public boolean requestHasOffice(long requestId, long officeId) throws SQLException {
+    String sql = """
+        SELECT 1
+        FROM clearance_steps
+        WHERE request_id = ? AND office_id = ?
+        """;
+    try (Connection connection = DbConfig.getConnection();
+         PreparedStatement statement = connection.prepareStatement(sql)) {
+      statement.setLong(1, requestId);
+      statement.setLong(2, officeId);
       try (ResultSet rows = statement.executeQuery()) {
         return rows.next();
       }
@@ -219,9 +283,11 @@ public class ClearanceRequestDao {
 
   private List<ClearanceStep> readSteps(Connection connection, long requestId) throws SQLException {
     String sql = """
-        SELECT s.id, s.office_id, o.name, o.type, s.status, s.comment, s.decided_at
+        SELECT s.id, s.office_id, o.name, o.type, s.status, s.comment, s.decided_at,
+               u.id AS reviewer_id, u.full_name AS reviewer_name
         FROM clearance_steps s
         JOIN offices o ON o.id = s.office_id
+        LEFT JOIN users u ON u.id = s.reviewer_id
         WHERE s.request_id = ?
         ORDER BY FIELD(o.type, 'LIBRARY', 'DORMITORY', 'CAFETERIA', 'DEPARTMENT')
         """;
@@ -230,6 +296,10 @@ public class ClearanceRequestDao {
       statement.setLong(1, requestId);
       try (ResultSet rows = statement.executeQuery()) {
         while (rows.next()) {
+          Long reviewerId = rows.getObject("reviewer_id", Long.class);
+          StepReviewer reviewer = reviewerId == null
+              ? null
+              : new StepReviewer(reviewerId, rows.getString("reviewer_name"));
           steps.add(new ClearanceStep(
               rows.getLong("id"),
               rows.getLong("office_id"),
@@ -237,6 +307,7 @@ public class ClearanceRequestDao {
               rows.getString("type"),
               rows.getString("status"),
               rows.getString("comment"),
+              reviewer,
               formatTime(rows.getTimestamp("decided_at"))));
         }
       }
@@ -262,6 +333,9 @@ public class ClearanceRequestDao {
   }
 
   private record OfficeRow(long id, String name, String type) {
+  }
+
+  public record StoredRequest(long studentId, Long departmentId, ClearanceRequest request) {
   }
 
   public static final class ActiveRequestExistsException extends SQLException {

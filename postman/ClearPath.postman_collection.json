@@ -1013,7 +1013,7 @@
     },
     {
       "name": "Requests",
-      "description": "A student submits one clearance request. The same student cannot open a second active request for that academic year. Staff and a missing cookie are rejected.",
+      "description": "A student submits one clearance request, then reads it with GET /api/requests/mine and GET /api/requests/{id}. Another student cannot open that request. Staff and a missing cookie stay blocked from submit.",
       "item": [
         {
           "name": "Register a student for requests",
@@ -1164,6 +1164,176 @@
           }
         },
         {
+          "name": "Login as the request student again",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jar = pm.cookies.jar();",
+                  "jar.clear(pm.collectionVariables.get('baseUrl'), function () {});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('the owner can sign in again', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().data.role).to.eql('STUDENT');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"universityId\": \"{{registerUniversityId}}\",\n  \"password\": \"{{registerPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Owner lists their requests",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('the owner sees their request and four steps', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.data).to.be.an('array').that.is.not.empty;",
+                  "  const request = body.data.find(function (item) { return String(item.id) === pm.collectionVariables.get('createdRequestId'); });",
+                  "  pm.expect(request).to.be.ok;",
+                  "  pm.expect(request.steps).to.have.lengthOf(4);",
+                  "  pm.expect(request.steps[0]).to.have.property('officeName');",
+                  "  pm.expect(request.steps[0]).to.have.property('status');",
+                  "  pm.expect(request.steps[0]).to.have.property('comment');",
+                  "  pm.expect(request.steps[0]).to.have.property('reviewer');",
+                  "  pm.expect(request.steps[0]).to.have.property('decidedAt');",
+                  "  pm.expect(pm.response.text()).to.not.include('password');",
+                  "  pm.expect(pm.response.text()).to.not.include('$2a$');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/requests/mine"
+          }
+        },
+        {
+          "name": "Owner opens the request by id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('the owner gets the request and four steps', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(String(body.data.id)).to.eql(pm.collectionVariables.get('createdRequestId'));",
+                  "  pm.expect(body.data.steps).to.have.lengthOf(4);",
+                  "  pm.expect(body.data.steps.map(function (step) { return step.officeName; })).to.eql(['Library', 'Dormitory', 'Cafeteria', 'Department']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/requests/{{createdRequestId}}"
+          }
+        },
+        {
+          "name": "Login as a different student",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jar = pm.cookies.jar();",
+                  "jar.clear(pm.collectionVariables.get('baseUrl'), function () {});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('another student can sign in', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().data.role).to.eql('STUDENT');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"universityId\": \"UGR/1002/16\",\n  \"password\": \"Student123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Another student cannot open the request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('a different student gets 404', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.error).to.eql('That clearance request was not found.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/requests/{{createdRequestId}}"
+          }
+        },
+        {
           "name": "Login as library staff",
           "event": [
             {
@@ -1231,6 +1401,57 @@
               "options": { "raw": { "language": "json" } }
             },
             "url": "{{baseUrl}}/api/requests"
+          }
+        },
+        {
+          "name": "Staff can open the request by id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('library staff can open a request that includes their office', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(String(body.data.id)).to.eql(pm.collectionVariables.get('createdRequestId'));",
+                  "  pm.expect(body.data.steps).to.have.lengthOf(4);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/requests/{{createdRequestId}}"
+          }
+        },
+        {
+          "name": "Staff cannot list student requests",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('office staff get 403 on GET /api/requests/mine', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().success).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/requests/mine"
           }
         },
         {
