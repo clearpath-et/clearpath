@@ -39,4 +39,4 @@ Start the API, then the site. Open [http://localhost:3000/login](http://localhos
 
 ## Postman
 
-Auth can be checked without the website. Import [`postman/ClearPath.postman_collection.json`](postman/ClearPath.postman_collection.json) and [`postman/ClearPath.local.postman_environment.json`](postman/ClearPath.local.postman_environment.json), then run the **Auth**, **Security**, **Roles**, and **CORS** folders. The steps are in [`postman/README.md`](postman/README.md).
+Auth can be checked without the website. Import [`postman/ClearPath.postman_collection.json`](postman/ClearPath.postman_collection.json) and [`postman/ClearPath.local.postman_environment.json`](postman/ClearPath.local.postman_environment.json), then run the **Auth**, **Security**, **Roles**, **CORS**, and **Requests** folders. The steps are in [`postman/README.md`](postman/README.md).

@@ -8,8 +8,8 @@ Java 17 Maven WAR for Tomcat **10.1** (Jakarta Servlet — `jakarta.servlet`, no
 et.clearpath
 ├── config
 ├── filter      ← CorsFilter, ApiErrorFilter, AuthFilter, RoleFilter
-├── servlet     ← HealthServlet, RegisterServlet, LoginServlet, LogoutServlet, MeServlet, DepartmentsServlet
-├── service     ← HealthService, RegisterService, AuthService
+├── servlet     ← HealthServlet, RegisterServlet, LoginServlet, LogoutServlet, MeServlet, DepartmentsServlet, RequestsServlet
+├── service     ← HealthService, RegisterService, AuthService, ClearanceRequestService
 ├── dao
 ├── model       ← ApiResponse, HealthStatus, CurrentUser
 └── util        ← JsonUtil, PasswordUtil, JwtUtil
@@ -106,6 +106,8 @@ curl -s -b cookies.txt http://localhost:8080/api/departments
 curl -s -c admin.txt -X POST http://localhost:8080/api/auth/login -H "Content-Type: application/json" -d "{\"universityId\":\"ADM/0001\",\"password\":\"Admin123!\"}"
 curl -s -b admin.txt http://localhost:8080/api/admin/reports/summary
 curl -s -b cookies.txt -c cookies.txt -X POST http://localhost:8080/api/auth/logout
+curl -s -c cookies.txt -X POST http://localhost:8080/api/auth/login -H "Content-Type: application/json" -d "{\"universityId\":\"UGR/1001/16\",\"password\":\"Selam123!\"}"
+curl -s -b cookies.txt -X POST http://localhost:8080/api/requests -H "Content-Type: application/json" -d "{\"type\":\"graduation\",\"academicYear\":\"2026\"}"
 ```
 
 `CorsFilter` runs first. It allows `http://localhost:3000` and `http://127.0.0.1:3000`, sends credentials so the cookie can go with the request, and answers a browser preflight with 200. A different origin returns 403. Filter order is CORS, then auth, then role.
@@ -118,7 +120,7 @@ curl -s -b cookies.txt -c cookies.txt -X POST http://localhost:8080/api/auth/log
 
 `POST /api/auth/login` accepts a university ID or email plus password. On success it sets an HttpOnly cookie with a signed JWT. `GET /api/auth/me` returns id, name, role, department, and office. `POST /api/auth/logout` clears the cookie. A wrong password returns a generic error.
 
-The same auth, role, and CORS checks live in [`postman/ClearPath.postman_collection.json`](../postman/ClearPath.postman_collection.json). Import that collection and run the **Auth**, **Security**, **Roles**, and **CORS** folders.
+The same auth, role, CORS, and request checks live in [`postman/ClearPath.postman_collection.json`](../postman/ClearPath.postman_collection.json). Import that collection and run the **Auth**, **Security**, **Roles**, **CORS**, and **Requests** folders.
 
 Success answers are `{ "success": true, "data": ... }`. Failures are `{ "success": false, "error": "plain message" }` with a real HTTP status.
 
@@ -129,3 +131,5 @@ Success answers are `{ "success": true, "data": ... }`. Failures are `{ "success
 `GET /api/departments` lists the seed departments. It needs a login cookie.
 
 `GET /api/admin/reports/summary` returns total, pending, rejected, and completed counts, plus pending requests per office. It is for admin. A student login returns 403.
+
+`POST /api/requests` is for a signed-in student. The body is `type` (`semester-end`, `graduation`, or `withdrawal`) and `academicYear` (four digits, like `2026`). One call creates the request and four `PENDING` steps: Library, Dormitory, Cafeteria, and Department. The request is marked `SUBMITTED`, then `IN_PROGRESS`. Registrar is not a step yet. A second active request for the same student and academic year returns 409. If any insert fails, the whole transaction rolls back.

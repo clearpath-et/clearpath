@@ -21,6 +21,11 @@ const INITIAL_VALUES: LoginFormValues = {
   password: "",
 };
 
+const DEMO_ACCOUNTS = [
+  { label: "Student Selam", identifier: "UGR/1001/16", password: "Selam123!" },
+  { label: "Library staff", identifier: "LIB/0001", password: "Library123!" },
+] as const;
+
 export function LoginForm() {
   const router = useRouter();
   const { refresh } = useAuth();
@@ -77,7 +82,8 @@ export function LoginForm() {
         <p className="text-xs font-medium tracking-[0.22em] text-primary uppercase">Account</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Log in</h1>
         <p className="mt-1.5 max-w-md text-sm leading-relaxed text-muted">
-          Use your university ID or email, then your password.
+          Use your university ID or email, then your password. After you sign in as a student, you
+          can start a clearance request from your home page.
         </p>
       </div>
 
@@ -101,6 +107,30 @@ export function LoginForm() {
             />
           </div>
         ) : null}
+      </div>
+
+      <div className="mb-5 rounded-2xl border border-line bg-background/80 p-4">
+        <p className="text-sm font-medium text-ink">Demo accounts</p>
+        <p className="mt-1 text-sm leading-relaxed text-muted">
+          Fill a seeded login, then press Log in. The student account can submit a request.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {DEMO_ACCOUNTS.map((account) => (
+            <Button
+              key={account.identifier}
+              type="button"
+              variant="secondary"
+              className="px-4"
+              onClick={() => {
+                setValues({ identifier: account.identifier, password: account.password });
+                setFieldErrors({});
+                setErrorMessage(null);
+              }}
+            >
+              {account.label}
+            </Button>
+          ))}
+        </div>
       </div>
 
       <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">

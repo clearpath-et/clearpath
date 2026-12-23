@@ -32,6 +32,8 @@ Open [http://localhost:3000/login](http://localhost:3000/login) to sign in with 
 
 After login, each role opens its own home: `/student`, `/office`, `/department`, `/registrar`, or `/admin`. A signed-out visitor who opens one of those URLs goes to login. A student who opens `/admin` goes back to `/student`. Refresh keeps a valid session. Log out returns to the login page.
 
+A student can open [http://localhost:3000/student/new](http://localhost:3000/student/new) and submit a clearance request. The form posts `type` and `academicYear` to `POST /api/requests` on this same origin. One submit creates the request and four pending office steps.
+
 ## Proxy
 
 `app/api/[...path]/route.ts` forwards `/api/*` to Tomcat and copies cookies both ways:
