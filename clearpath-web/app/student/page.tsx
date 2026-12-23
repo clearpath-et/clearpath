@@ -1,13 +1,15 @@
-import { Card } from "@/components/ui/card";
+import { RoleHome } from "@/components/home/role-home";
+
+export const instant = false;
 
 export default function StudentHomePage() {
   return (
-    <Card>
-      <p className="text-xs font-medium tracking-[0.22em] text-primary uppercase">Student</p>
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight">My clearance</h1>
-      <p className="mt-2 text-sm text-muted">
-        Start a clearance request and track each office approval from here.
-      </p>
-    </Card>
+    <RoleHome
+      eyebrow="Student"
+      title="My clearance"
+      detail="Start a clearance request and follow each office from this home page."
+      emptyTitle="No request yet"
+      emptyDetail="When you start a clearance request, its progress will show here."
+    />
   );
 }

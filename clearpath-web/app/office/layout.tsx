@@ -1,5 +1,12 @@
+import { RequireRole } from "@/components/auth/require-role";
 import { RoleShell } from "@/components/layout/role-shell";
 
+export const instant = false;
+
 export default function OfficeLayout({ children }: { children: React.ReactNode }) {
-  return <RoleShell role="OFFICE_STAFF">{children}</RoleShell>;
+  return (
+    <RequireRole>
+      <RoleShell>{children}</RoleShell>
+    </RequireRole>
+  );
 }

@@ -2,61 +2,41 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { homeForRole } from "@/lib/auth";
 import {
   formatRoleLabel,
   getNavItemsForRole,
   hasDesktopSidebar,
-  loadCurrentUser,
-  logoutUser,
-  type ShellUser,
-  type UserRole,
 } from "@/lib/role-shell";
 
 type RoleShellProps = {
-  role: UserRole;
-  title?: string;
   children: React.ReactNode;
 };
 
-export function RoleShell({ role, title, children }: RoleShellProps) {
+export function RoleShell({ children }: RoleShellProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const [user, setUser] = useState<ShellUser | null>(null);
+  const { user, logout } = useAuth();
   const [loggingOut, setLoggingOut] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    loadCurrentUser().then((loaded) => {
-      if (active && loaded) {
-        setUser(loaded);
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
+  if (!user) {
+    return null;
+  }
 
-  const effectiveRole = user?.role ?? role;
-  const roleLabel =
-    title ??
-    formatRoleLabel(
-      user ?? {
-        role: effectiveRole,
-        office: null,
-        department: null,
-      },
-    );
-  const personName = user?.name ?? roleLabel;
-  const navItems = getNavItemsForRole(effectiveRole);
-  const showSidebar = hasDesktopSidebar(effectiveRole);
+  const roleLabel = formatRoleLabel(user);
+  const personName = user.name;
+  const navItems = getNavItemsForRole(user.role);
+  const showSidebar = hasDesktopSidebar(user.role);
+  const homeHref = homeForRole(user.role);
 
   async function handleLogout() {
     setLoggingOut(true);
-    await logoutUser();
-    router.push("/login");
+    await logout();
+    router.replace("/login");
     router.refresh();
   }
 
@@ -65,7 +45,7 @@ export function RoleShell({ role, title, children }: RoleShellProps) {
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-8">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            <Link href="/" className="flex shrink-0 items-center gap-2">
+            <Link href={homeHref} className="flex shrink-0 items-center gap-2 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary">
               <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-white sm:h-10 sm:w-10">
                 <svg viewBox="0 0 32 32" className="h-5 w-5" fill="none" aria-hidden>
                   <path
@@ -114,31 +94,16 @@ export function RoleShell({ role, title, children }: RoleShellProps) {
       <div
         className={`mx-auto max-w-6xl px-4 py-6 sm:px-8 ${
           showSidebar ? "lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-8" : ""
-        } ${effectiveRole === "STUDENT" ? "pb-24 sm:pb-8" : ""}`}
+        } ${user.role === "STUDENT" ? "pb-24 sm:pb-8" : ""}`}
       >
         {showSidebar ? (
           <>
             <nav aria-label={`${roleLabel} navigation`} className="mb-6 lg:hidden">
               <Card className="p-3">
                 <ul className="flex flex-wrap gap-2">
-                  {navItems.map((item) => {
-                    const active = pathname === item.href;
-                    return (
-                      <li key={item.href}>
-                        <Link
-                          href={item.href}
-                          aria-current={active ? "page" : undefined}
-                          className={`inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-medium transition ${
-                            active
-                              ? "bg-primary text-white"
-                              : "text-ink hover:bg-background"
-                          }`}
-                        >
-                          {item.label}
-                        </Link>
-                      </li>
-                    );
-                  })}
+                  {navItems.map((item) => (
+                    <NavLink key={item.href} href={item.href} label={item.label} pathname={pathname} />
+                  ))}
                 </ul>
               </Card>
             </nav>
@@ -150,24 +115,15 @@ export function RoleShell({ role, title, children }: RoleShellProps) {
                 </p>
                 <nav aria-label={`${roleLabel} navigation`}>
                   <ul className="mt-1 flex flex-col gap-1">
-                    {navItems.map((item) => {
-                      const active = pathname === item.href;
-                      return (
-                        <li key={item.href}>
-                          <Link
-                            href={item.href}
-                            aria-current={active ? "page" : undefined}
-                            className={`flex min-h-11 items-center rounded-xl px-3 text-sm font-medium transition ${
-                              active
-                                ? "bg-primary text-white"
-                                : "text-ink hover:bg-background"
-                            }`}
-                          >
-                            {item.label}
-                          </Link>
-                        </li>
-                      );
-                    })}
+                    {navItems.map((item) => (
+                      <NavLink
+                        key={item.href}
+                        href={item.href}
+                        label={item.label}
+                        pathname={pathname}
+                        stacked
+                      />
+                    ))}
                   </ul>
                 </nav>
               </Card>
@@ -177,24 +133,9 @@ export function RoleShell({ role, title, children }: RoleShellProps) {
           <nav aria-label="Student navigation" className="mb-6 hidden sm:block">
             <Card className="p-3">
               <ul className="flex flex-wrap gap-2">
-                {navItems.map((item) => {
-                  const active = pathname === item.href;
-                  return (
-                    <li key={item.href}>
-                      <Link
-                        href={item.href}
-                        aria-current={active ? "page" : undefined}
-                        className={`inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-medium transition ${
-                          active
-                            ? "bg-primary text-white"
-                            : "text-ink hover:bg-background"
-                        }`}
-                      >
-                        {item.label}
-                      </Link>
-                    </li>
-                  );
-                })}
+                {navItems.map((item) => (
+                  <NavLink key={item.href} href={item.href} label={item.label} pathname={pathname} />
+                ))}
               </ul>
             </Card>
           </nav>
@@ -203,5 +144,34 @@ export function RoleShell({ role, title, children }: RoleShellProps) {
         <div className="min-w-0">{children}</div>
       </div>
     </div>
+  );
+}
+
+function NavLink({
+  href,
+  label,
+  pathname,
+  stacked = false,
+}: {
+  href: string;
+  label: string;
+  pathname: string;
+  stacked?: boolean;
+}) {
+  const active = pathname === href;
+  return (
+    <li>
+      <Link
+        href={href}
+        aria-current={active ? "page" : undefined}
+        className={`${
+          stacked ? "flex" : "inline-flex"
+        } min-h-11 items-center rounded-xl px-3 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary ${
+          active ? "bg-primary text-white" : "text-ink hover:bg-background"
+        }`}
+      >
+        {label}
+      </Link>
+    </li>
   );
 }

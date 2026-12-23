@@ -1,17 +1,6 @@
-export type UserRole =
-  | "STUDENT"
-  | "OFFICE_STAFF"
-  | "DEPARTMENT_HEAD"
-  | "REGISTRAR"
-  | "ADMIN";
+import type { AuthUser, UserRole } from "@/lib/auth";
 
-export type ShellUser = {
-  id: number;
-  name: string;
-  role: UserRole;
-  department?: { id: number; name: string; code: string } | null;
-  office?: { id: number; name: string; type: string } | null;
-};
+export type { AuthUser as ShellUser, UserRole };
 
 export type NavItem = {
   label: string;
@@ -25,18 +14,20 @@ const ROLE_NAV: Record<UserRole, NavItem[]> = {
     { label: "Tracker", href: "/student/requests" },
   ],
   OFFICE_STAFF: [
-    { label: "Queue", href: "/office" },
+    { label: "Home", href: "/office" },
     { label: "History", href: "/office/history" },
   ],
   DEPARTMENT_HEAD: [
+    { label: "Home", href: "/department" },
     { label: "Queue", href: "/office" },
     { label: "History", href: "/office/history" },
   ],
   REGISTRAR: [
-    { label: "Ready for final", href: "/registrar" },
+    { label: "Home", href: "/registrar" },
     { label: "Completed", href: "/registrar/completed" },
   ],
   ADMIN: [
+    { label: "Home", href: "/admin" },
     { label: "Reports", href: "/admin/reports" },
     { label: "Offices", href: "/admin/offices" },
     { label: "Users", href: "/admin/users" },
@@ -52,7 +43,7 @@ export function hasDesktopSidebar(role: UserRole): boolean {
 }
 
 export function formatRoleLabel(
-  user: Pick<ShellUser, "role" | "office" | "department">,
+  user: Pick<AuthUser, "role" | "office" | "department">,
 ): string {
   switch (user.role) {
     case "STUDENT":
@@ -72,56 +63,4 @@ export function formatRoleLabel(
       return officeName && officeName.length > 0 ? officeName : "Department";
     }
   }
-}
-
-export async function loadCurrentUser(): Promise<ShellUser | null> {
-  try {
-    const response = await fetch("/api/auth/me", {
-      method: "GET",
-      credentials: "include",
-      cache: "no-store",
-      headers: { Accept: "application/json" },
-    });
-    if (!response.ok) return null;
-    const body: unknown = await response.json();
-    if (typeof body !== "object" || body === null) return null;
-    const envelope = body as { success?: unknown; data?: unknown };
-    if (envelope.success !== true || !isShellUser(envelope.data)) return null;
-    return envelope.data;
-  } catch {
-    return null;
-  }
-}
-
-export async function logoutUser(): Promise<void> {
-  try {
-    await fetch("/api/auth/logout", {
-      method: "POST",
-      credentials: "include",
-      cache: "no-store",
-      headers: { Accept: "application/json" },
-    });
-  } catch {
-    // Redirect to login even if the network request fails.
-  }
-}
-
-function isShellUser(value: unknown): value is ShellUser {
-  if (typeof value !== "object" || value === null) return false;
-  const user = value as ShellUser;
-  return (
-    typeof user.id === "number" &&
-    typeof user.name === "string" &&
-    isUserRole(user.role)
-  );
-}
-
-function isUserRole(value: unknown): value is UserRole {
-  return (
-    value === "STUDENT" ||
-    value === "OFFICE_STAFF" ||
-    value === "DEPARTMENT_HEAD" ||
-    value === "REGISTRAR" ||
-    value === "ADMIN"
-  );
 }
