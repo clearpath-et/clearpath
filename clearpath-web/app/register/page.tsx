@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GuestOnly } from "@/components/auth/guest-only";
 import { RegisterForm } from "@/components/auth/register-form";
 
 export const metadata: Metadata = {
   title: "Create account — ClearPath",
   description: "Register a student account on ClearPath.",
 };
+
+export const instant = false;
 
 export default function RegisterPage() {
   return (
@@ -32,7 +35,9 @@ export default function RegisterPage() {
           </Link>
         </header>
 
-        <RegisterForm />
+        <GuestOnly>
+          <RegisterForm />
+        </GuestOnly>
 
         <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5 text-sm text-muted">
           <span>Student self-registration</span>
