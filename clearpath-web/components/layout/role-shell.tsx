@@ -94,7 +94,7 @@ export function RoleShell({ children }: RoleShellProps) {
       <div
         className={`mx-auto max-w-6xl px-4 py-6 sm:px-8 ${
           showSidebar ? "lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-8" : ""
-        } ${user.role === "STUDENT" ? "pb-24 sm:pb-8" : ""}`}
+        } ${user.role === "STUDENT" ? "pb-8" : ""}`}
       >
         {showSidebar ? (
           <>
@@ -130,7 +130,7 @@ export function RoleShell({ children }: RoleShellProps) {
             </aside>
           </>
         ) : (
-          <nav aria-label="Student navigation" className="mb-6 hidden sm:block">
+          <nav aria-label="Student navigation" className="mb-4 sm:mb-6">
             <Card className="p-3">
               <ul className="flex flex-wrap gap-2">
                 {navItems.map((item) => (
@@ -158,7 +158,8 @@ function NavLink({
   pathname: string;
   stacked?: boolean;
 }) {
-  const active = pathname === href;
+  const active =
+    href === "/student" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
   return (
     <li>
       <Link
