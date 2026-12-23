@@ -1,33 +1,65 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { RequestSteps } from "@/components/student/request-steps";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
-  REQUEST_TYPES,
-  readLastRequestJson,
+  findCurrentRequest,
+  formatRequestStatus,
+  loadMyRequests,
   readClearanceRequest,
+  readLastRequestJson,
+  requestBadgeStatus,
+  requestHref,
+  requestTypeLabel,
+  saveLastRequest,
   type ClearanceRequestView,
 } from "@/lib/request";
 
 const OFFICES = ["Library", "Dormitory", "Cafeteria", "Department"];
 
-function subscribeToNothing() {
-  return () => {};
-}
-
 export function StudentHome() {
   const { user } = useAuth();
   const firstName = user?.name?.trim().split(/\s+/)[0] || "there";
-  const lastRequestJson = useSyncExternalStore(
-    subscribeToNothing,
-    () => (user ? readLastRequestJson(user.id) : ""),
-    () => "",
-  );
-  const lastRequest = lastRequestJson ? readClearanceRequestJson(lastRequestJson) : null;
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [currentRequest, setCurrentRequest] = useState<ClearanceRequestView | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    const userId = user.id;
+
+    async function load() {
+      const cached = readCachedRequest(userId);
+      if (cached && !cancelled) {
+        setCurrentRequest(cached);
+      }
+
+      const mine = await loadMyRequests();
+      if (cancelled) return;
+
+      if (mine.ok) {
+        const next = findCurrentRequest(mine.requests);
+        setCurrentRequest(next);
+        setErrorMessage(null);
+        if (next) saveLastRequest(userId, next);
+      } else if (!cached) {
+        setErrorMessage(mine.message);
+      }
+      setLoading(false);
+    }
+
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -68,8 +100,28 @@ export function StudentHome() {
         </div>
       </Card>
 
-      {lastRequest ? (
-        <CurrentRequest request={lastRequest} />
+      {loading && !currentRequest ? (
+        <Card className="flex flex-col gap-3">
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="h-7 w-48" />
+          <Skeleton className="h-11 w-full" />
+          <Skeleton className="h-11 w-full" />
+        </Card>
+      ) : currentRequest ? (
+        <CurrentRequest request={currentRequest} />
+      ) : errorMessage ? (
+        <EmptyState
+          title="Could not load your request"
+          detail={errorMessage}
+          action={
+            <Link
+              href="/student/new"
+              className="inline-flex min-h-11 items-center rounded-full px-5 text-sm font-medium text-primary hover:underline"
+            >
+              Start a request
+            </Link>
+          }
+        />
       ) : (
         <EmptyState
           title="No request yet"
@@ -88,7 +140,9 @@ export function StudentHome() {
   );
 }
 
-function readClearanceRequestJson(raw: string): ClearanceRequestView | null {
+function readCachedRequest(userId: number): ClearanceRequestView | null {
+  const raw = readLastRequestJson(userId);
+  if (!raw) return null;
   try {
     return readClearanceRequest(JSON.parse(raw) as unknown);
   } catch {
@@ -97,29 +151,33 @@ function readClearanceRequestJson(raw: string): ClearanceRequestView | null {
 }
 
 function CurrentRequest({ request }: { request: ClearanceRequestView }) {
-  const typeLabel =
-    REQUEST_TYPES.find((option) => option.value === request.type)?.label ?? request.type;
-
   return (
     <Card>
-      <p className="text-xs font-medium tracking-[0.22em] text-primary uppercase">Current request</p>
-      <h2 className="mt-2 text-xl font-semibold tracking-tight">
-        {typeLabel} · {request.academicYear}
-      </h2>
-      <p className="mt-1.5 text-sm leading-relaxed text-muted">
-        In progress. Each office starts as Pending.
-      </p>
-      <ul className="mt-4 flex flex-col gap-2">
-        {request.steps.map((step) => (
-          <li
-            key={step.id}
-            className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-line px-3 py-2"
-          >
-            <span className="text-sm font-medium text-ink">{step.officeName}</span>
-            <StatusBadge status="pending" />
-          </li>
-        ))}
-      </ul>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-medium tracking-[0.22em] text-primary uppercase">
+            Current request
+          </p>
+          <h2 className="mt-2 text-xl font-semibold tracking-tight">
+            {requestTypeLabel(request.type)} · {request.academicYear}
+          </h2>
+          <p className="mt-1.5 text-sm leading-relaxed text-muted">
+            {formatRequestStatus(request.status)}. Each office is shown below.
+          </p>
+        </div>
+        <StatusBadge status={requestBadgeStatus(request.status)} />
+      </div>
+      <div className="mt-4">
+        <RequestSteps request={request} />
+      </div>
+      <div className="mt-5">
+        <Link
+          href={requestHref(request.id)}
+          className="inline-flex min-h-11 items-center rounded-full px-5 text-sm font-medium text-primary hover:underline"
+        >
+          Open this request
+        </Link>
+      </div>
     </Card>
   );
 }

@@ -35,7 +35,7 @@ These passwords are for the local demo only.
 
 ## Website
 
-Start the API, then the site. Open [http://localhost:3000/login](http://localhost:3000/login) to sign in with a university ID or email. Each role then lands on its own home page.
+Start the API, then the site. Open [http://localhost:3000/login](http://localhost:3000/login) to sign in with a university ID or email. Each role then lands on its own home page. A student can open [New request](http://localhost:3000/student/new), keep a draft if the page refreshes, submit `POST /api/requests`, and then open the new request. If that academic year already has an active request, the form shows the message and a link to it.
 
 ## Postman
 

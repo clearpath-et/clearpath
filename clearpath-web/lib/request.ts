@@ -58,8 +58,15 @@ export type SubmitOutcome =
   | { ok: true; request: ClearanceRequestView }
   | { ok: false; fieldErrors: RequestFieldErrors; message: string; duplicate: boolean };
 
-const DRAFT_KEY = "clearpath.request.draft";
+const DRAFT_KEY_PREFIX = "clearpath.request.draft.";
+const LEGACY_DRAFT_KEY = "clearpath.request.draft";
 const LAST_KEY_PREFIX = "clearpath.request.last.";
+const ACTIVE_STATUSES = new Set([
+  "DRAFT",
+  "SUBMITTED",
+  "IN_PROGRESS",
+  "READY_FOR_REGISTRAR",
+]);
 
 export function defaultAcademicYear(now = new Date()): string {
   return String(now.getFullYear());
@@ -89,10 +96,83 @@ export function validateRequestForm(
   return { success: false, fieldErrors };
 }
 
-export function readRequestDraft(): RequestFormValues | null {
+export function requestHref(id: number): string {
+  return `/student/requests/${id}`;
+}
+
+export function isActiveRequestStatus(status: string): boolean {
+  return ACTIVE_STATUSES.has(status);
+}
+
+export function findActiveRequestForYear(
+  requests: ClearanceRequestView[],
+  academicYear: string,
+): ClearanceRequestView | null {
+  return (
+    requests.find(
+      (request) =>
+        request.academicYear === academicYear && isActiveRequestStatus(request.status),
+    ) ?? null
+  );
+}
+
+export function stepBadgeStatus(status: string): "pending" | "approved" | "rejected" {
+  if (status === "APPROVED") return "approved";
+  if (status === "REJECTED") return "rejected";
+  return "pending";
+}
+
+export function requestBadgeStatus(status: string): "pending" | "approved" | "rejected" {
+  if (status === "COMPLETED") return "approved";
+  if (status === "REJECTED" || status === "CANCELLED") return "rejected";
+  return "pending";
+}
+
+export function requestTypeLabel(type: string): string {
+  return REQUEST_TYPES.find((option) => option.value === type)?.label ?? type;
+}
+
+export function formatRequestStatus(status: string): string {
+  switch (status) {
+    case "DRAFT":
+      return "Draft";
+    case "SUBMITTED":
+      return "Submitted";
+    case "IN_PROGRESS":
+      return "In progress";
+    case "READY_FOR_REGISTRAR":
+      return "Ready for registrar";
+    case "COMPLETED":
+      return "Completed";
+    case "REJECTED":
+      return "Rejected";
+    case "CANCELLED":
+      return "Cancelled";
+    default:
+      return status;
+  }
+}
+
+export function findCurrentRequest(requests: ClearanceRequestView[]): ClearanceRequestView | null {
+  return requests.find((request) => isActiveRequestStatus(request.status)) ?? requests[0] ?? null;
+}
+
+export function formatSubmittedAt(value: string | null): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
+
+export function readRequestDraft(userId: number): RequestFormValues | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(DRAFT_KEY);
+    const raw =
+      window.localStorage.getItem(draftKey(userId)) ??
+      window.localStorage.getItem(LEGACY_DRAFT_KEY);
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== "object" || parsed === null) return null;
@@ -108,14 +188,20 @@ export function readRequestDraft(): RequestFormValues | null {
   }
 }
 
-export function saveRequestDraft(values: RequestFormValues): void {
+export function saveRequestDraft(userId: number, values: RequestFormValues): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(DRAFT_KEY, JSON.stringify(values));
+  window.localStorage.setItem(draftKey(userId), JSON.stringify(values));
+  window.localStorage.removeItem(LEGACY_DRAFT_KEY);
 }
 
-export function clearRequestDraft(): void {
+export function clearRequestDraft(userId: number): void {
   if (typeof window === "undefined") return;
-  window.localStorage.removeItem(DRAFT_KEY);
+  window.localStorage.removeItem(draftKey(userId));
+  window.localStorage.removeItem(LEGACY_DRAFT_KEY);
+}
+
+function draftKey(userId: number): string {
+  return `${DRAFT_KEY_PREFIX}${userId}`;
 }
 
 export function saveLastRequest(userId: number, request: ClearanceRequestView): void {
@@ -126,6 +212,64 @@ export function saveLastRequest(userId: number, request: ClearanceRequestView): 
 export function readLastRequestJson(userId: number): string {
   if (typeof window === "undefined") return "";
   return window.localStorage.getItem(`${LAST_KEY_PREFIX}${userId}`) ?? "";
+}
+
+export async function loadMyRequests(): Promise<
+  { ok: true; requests: ClearanceRequestView[] } | { ok: false; message: string }
+> {
+  try {
+    const response = await fetch("/api/requests/mine", {
+      method: "GET",
+      credentials: "include",
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+    });
+    const body: unknown = await safeReadJson(response);
+    if (response.ok && isSuccessEnvelope(body) && Array.isArray(body.data)) {
+      const requests: ClearanceRequestView[] = [];
+      for (const item of body.data) {
+        const request = readClearanceRequest(item);
+        if (!request) {
+          return { ok: false, message: "Could not read your clearance requests. Try again." };
+        }
+        requests.push(request);
+      }
+      return { ok: true, requests };
+    }
+    return { ok: false, message: loadErrorMessage(response.status, body) };
+  } catch {
+    return {
+      ok: false,
+      message: "Could not reach the server. Check your connection and try again.",
+    };
+  }
+}
+
+export async function loadRequest(
+  id: string,
+): Promise<{ ok: true; request: ClearanceRequestView } | { ok: false; message: string }> {
+  try {
+    const response = await fetch(`/api/requests/${encodeURIComponent(id)}`, {
+      method: "GET",
+      credentials: "include",
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+    });
+    const body: unknown = await safeReadJson(response);
+    if (response.ok && isSuccessEnvelope(body)) {
+      const request = readClearanceRequest(body.data);
+      if (!request) {
+        return { ok: false, message: "Could not read this clearance request. Try again." };
+      }
+      return { ok: true, request };
+    }
+    return { ok: false, message: loadErrorMessage(response.status, body) };
+  } catch {
+    return {
+      ok: false,
+      message: "Could not reach the server. Check your connection and try again.",
+    };
+  }
 }
 
 export async function submitClearanceRequest(values: {
@@ -172,6 +316,15 @@ export async function submitClearanceRequest(values: {
       duplicate: false,
     };
   }
+}
+
+function loadErrorMessage(status: number, body: unknown): string {
+  const envelope = asRecord(body);
+  const raw = firstString(envelope?.error, envelope?.message);
+  if (raw) return raw;
+  if (status === 401) return "Sign in to continue.";
+  if (status === 404) return "That clearance request was not found.";
+  return "Could not load the clearance request. Try again.";
 }
 
 function submitErrorMessage(status: number, body: unknown): string {
