@@ -222,11 +222,14 @@ function parseRegisterError(
     fieldErrors[field] = rawMessage;
   }
 
+  const hasFieldErrors = Object.keys(fieldErrors).length > 0;
   const fallbackMessage =
     rawMessage ||
     (status === 409
       ? "An account with this University ID or email already exists."
-      : "Registration failed. Review the highlighted fields and try again.");
+      : hasFieldErrors
+        ? "Registration failed. Review the highlighted fields and try again."
+        : "Could not create the account. The server did not return a usable error. Try again.");
 
   return {
     ok: false,

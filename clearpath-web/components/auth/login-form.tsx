@@ -72,34 +72,38 @@ export function LoginForm() {
   }
 
   return (
-    <Card>
-      <div className="mb-6">
+    <Card className="overflow-hidden">
+      <div className="-mx-5 -mt-5 mb-5 border-b border-line bg-background/70 px-5 py-5 sm:-mx-6 sm:-mt-6 sm:mb-6 sm:px-6 sm:py-6">
         <p className="text-xs font-medium tracking-[0.22em] text-primary uppercase">Account</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Log in</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted">
+        <p className="mt-1.5 max-w-md text-sm leading-relaxed text-muted">
           Use your university ID or email, then your password.
         </p>
       </div>
 
-      <div className="mb-6 min-h-24" aria-live="polite">
+      <div aria-live="polite" aria-atomic="true">
         {errorMessage ? (
-          <Toast
-            tone="error"
-            title="Could not log in"
-            message={errorMessage}
-            onDismiss={() => setErrorMessage(null)}
-          />
+          <div className="mb-5">
+            <Toast
+              tone="error"
+              title="Could not log in"
+              message={errorMessage}
+              onDismiss={() => setErrorMessage(null)}
+            />
+          </div>
         ) : showRegistered ? (
-          <Toast
-            tone="success"
-            title="Account created"
-            message="Log in with the university ID or email you just registered."
-            onDismiss={() => setShowRegistered(false)}
-          />
+          <div className="mb-5">
+            <Toast
+              tone="success"
+              title="Account created"
+              message="Log in with the university ID or email you just registered."
+              onDismiss={() => setShowRegistered(false)}
+            />
+          </div>
         ) : null}
       </div>
 
-      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
+      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
         <Field
           id="login-identifier"
           name="identifier"
@@ -125,7 +129,7 @@ export function LoginForm() {
           error={fieldErrors.password}
         />
 
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
             {submitting ? "Signing in..." : "Log in"}
           </Button>
