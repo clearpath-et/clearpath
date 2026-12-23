@@ -26,6 +26,8 @@ describe("pathAllowedForRole", () => {
   it("keeps a student on student routes", () => {
     assert.equal(pathAllowedForRole("STUDENT", "/student"), true);
     assert.equal(pathAllowedForRole("STUDENT", "/student/new"), true);
+    assert.equal(pathAllowedForRole("STUDENT", "/student/requests"), true);
+    assert.equal(pathAllowedForRole("STUDENT", "/student/requests/12"), true);
     assert.equal(pathAllowedForRole("STUDENT", "/admin"), false);
     assert.equal(pathAllowedForRole("STUDENT", "/admin/reports"), false);
     assert.equal(pathAllowedForRole("STUDENT", "/office"), false);
