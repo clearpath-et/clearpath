@@ -8,7 +8,7 @@ Java 17 Maven WAR for Tomcat **10.1** (Jakarta Servlet — `jakarta.servlet`, no
 et.clearpath
 ├── config
 ├── filter      ← CorsFilter, ApiErrorFilter, AuthFilter, RoleFilter
-├── servlet     ← HealthServlet, RegisterServlet, LoginServlet, LogoutServlet, MeServlet, DepartmentsServlet, RequestsServlet
+├── servlet     ← HealthServlet, RegisterServlet, LoginServlet, LogoutServlet, MeServlet, DepartmentsServlet, RequestsServlet, RequestLookupServlet
 ├── service     ← HealthService, RegisterService, AuthService, ClearanceRequestService
 ├── dao
 ├── model       ← ApiResponse, HealthStatus, CurrentUser
@@ -108,6 +108,8 @@ curl -s -b admin.txt http://localhost:8080/api/admin/reports/summary
 curl -s -b cookies.txt -c cookies.txt -X POST http://localhost:8080/api/auth/logout
 curl -s -c cookies.txt -X POST http://localhost:8080/api/auth/login -H "Content-Type: application/json" -d "{\"universityId\":\"UGR/1001/16\",\"password\":\"Selam123!\"}"
 curl -s -b cookies.txt -X POST http://localhost:8080/api/requests -H "Content-Type: application/json" -d "{\"type\":\"graduation\",\"academicYear\":\"2026\"}"
+curl -s -b cookies.txt http://localhost:8080/api/requests/mine
+curl -s -b cookies.txt http://localhost:8080/api/requests/1
 ```
 
 `CorsFilter` runs first. It allows `http://localhost:3000` and `http://127.0.0.1:3000`, sends credentials so the cookie can go with the request, and answers a browser preflight with 200. A different origin returns 403. Filter order is CORS, then auth, then role.
@@ -133,3 +135,5 @@ Success answers are `{ "success": true, "data": ... }`. Failures are `{ "success
 `GET /api/admin/reports/summary` returns total, pending, rejected, and completed counts, plus pending requests per office. It is for admin. A student login returns 403.
 
 `POST /api/requests` is for a signed-in student. The body is `type` (`semester-end`, `graduation`, or `withdrawal`) and `academicYear` (four digits, like `2026`). One call creates the request and four `PENDING` steps: Library, Dormitory, Cafeteria, and Department. The request is marked `SUBMITTED`, then `IN_PROGRESS`. Registrar is not a step yet. A second active request for the same student and academic year returns 409. If any insert fails, the whole transaction rolls back.
+
+`GET /api/requests/mine` returns the signed-in student's requests, newest first, each with its four office steps. `GET /api/requests/{id}` returns one request to the owner. A different student gets 404. Office staff can open a request that has a step for their office. The department head can open a request from their own department. The registrar can open any request. Each step includes office name, status, comment, reviewer name, and decided_at. Reviewer email, phone, and password hash are never returned.

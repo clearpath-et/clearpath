@@ -43,7 +43,7 @@ Open **CORS** and choose **Run folder**. It checks that `http://localhost:3000` 
 
 ## Run the Requests folder
 
-Open **Requests** and choose **Run folder**. Keep the request order. It registers a unique student, logs in, and posts `POST /api/requests`. One call must create a request in `IN_PROGRESS` with four `PENDING` steps: Library, Dormitory, Cafeteria, and Department. A second submit for the same academic year must return **409** and add no extra request. Library staff get **403**. A missing cookie gets **401**.
+Open **Requests** and choose **Run folder**. Keep the request order. It registers a unique student, logs in, and posts `POST /api/requests`. One call must create a request in `IN_PROGRESS` with four `PENDING` steps: Library, Dormitory, Cafeteria, and Department. A second submit for the same academic year must return **409** and add no extra request. The owner can then read `GET /api/requests/mine` and `GET /api/requests/{id}` with those four steps. A different student gets **404**. Library staff can open the same request by id. Staff still get **403** on `POST /api/requests` and on `GET /api/requests/mine`. A missing cookie gets **401**.
 
 ## Command line
 
