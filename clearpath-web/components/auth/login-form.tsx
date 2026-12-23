@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
@@ -22,6 +23,7 @@ const INITIAL_VALUES: LoginFormValues = {
 
 export function LoginForm() {
   const router = useRouter();
+  const { refresh } = useAuth();
   const searchParams = useSearchParams();
   const justRegistered = searchParams.get("registered") === "1";
   const [values, setValues] = useState<LoginFormValues>(INITIAL_VALUES);
@@ -58,7 +60,8 @@ export function LoginForm() {
 
     const outcome = await submitLogin(validation.data);
     if (outcome.ok) {
-      router.push(outcome.redirectTo);
+      await refresh();
+      router.replace(outcome.redirectTo);
       router.refresh();
       return;
     }

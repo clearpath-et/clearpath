@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { homeForRole } from "@/lib/auth";
+
+export { homeForRole };
 
 export const loginSchema = z.object({
   identifier: z
@@ -25,21 +28,6 @@ export type LoginOutcome =
       fieldErrors: LoginFieldErrors;
       message: string;
     };
-
-const ROLE_HOME: Record<string, string> = {
-  STUDENT: "/",
-  OFFICE_STAFF: "/",
-  DEPARTMENT_HEAD: "/",
-  REGISTRAR: "/",
-  ADMIN: "/admin/reports",
-};
-
-export function homeForRole(role: unknown): string {
-  if (typeof role === "string" && role in ROLE_HOME) {
-    return ROLE_HOME[role];
-  }
-  return "/";
-}
 
 export function validateLoginForm(
   values: LoginFormValues,

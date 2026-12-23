@@ -1,13 +1,15 @@
-import { Card } from "@/components/ui/card";
+import { RoleHome } from "@/components/home/role-home";
 
-export default function OfficeQueuePage() {
+export const instant = false;
+
+export default function OfficeHomePage() {
   return (
-    <Card>
-      <p className="text-xs font-medium tracking-[0.22em] text-primary uppercase">Office</p>
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight">Clearance queue</h1>
-      <p className="mt-2 text-sm text-muted">
-        Review pending student clearance steps for your office or department.
-      </p>
-    </Card>
+    <RoleHome
+      eyebrow="Office"
+      title="Office queue"
+      detail="Review the clearance steps waiting for this office. Staff and the department head use this page."
+      emptyTitle="Queue is empty"
+      emptyDetail="Pending clearance steps for your office will show here."
+    />
   );
 }

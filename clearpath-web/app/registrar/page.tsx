@@ -1,13 +1,15 @@
-import { Card } from "@/components/ui/card";
+import { RoleHome } from "@/components/home/role-home";
 
-export default function RegistrarPage() {
+export const instant = false;
+
+export default function RegistrarHomePage() {
   return (
-    <Card>
-      <p className="text-xs font-medium tracking-[0.22em] text-primary uppercase">Registrar</p>
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight">Final approval</h1>
-      <p className="mt-2 text-sm text-muted">
-        Approve completed clearance requests and issue certificates.
-      </p>
-    </Card>
+    <RoleHome
+      eyebrow="Registrar"
+      title="Registrar home"
+      detail="This is the home page for final approval after every office has signed."
+      emptyTitle="Nothing ready yet"
+      emptyDetail="Requests that all four offices have approved will show here."
+    />
   );
 }

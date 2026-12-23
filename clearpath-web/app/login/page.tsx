@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { GuestOnly } from "@/components/auth/guest-only";
 import { LoginForm } from "@/components/auth/login-form";
 import { Card } from "@/components/ui/card";
 
@@ -8,6 +9,8 @@ export const metadata: Metadata = {
   title: "Log in — ClearPath",
   description: "Sign in to ClearPath with a university ID or email.",
 };
+
+export const instant = false;
 
 export default function LoginPage() {
   return (
@@ -34,9 +37,11 @@ export default function LoginPage() {
           </Link>
         </header>
 
-        <Suspense fallback={<LoginFallback />}>
-          <LoginForm />
-        </Suspense>
+        <GuestOnly>
+          <Suspense fallback={<LoginFallback />}>
+            <LoginForm />
+          </Suspense>
+        </GuestOnly>
 
         <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5 text-sm text-muted">
           <span>Student and staff sign-in</span>

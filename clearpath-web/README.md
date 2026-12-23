@@ -30,6 +30,8 @@ Open [http://localhost:3000/admin/reports](http://localhost:3000/admin/reports) 
 
 Open [http://localhost:3000/login](http://localhost:3000/login) to sign in with a university ID or email. The form posts to `POST /api/auth/login` on this same origin, so the HttpOnly cookie stays on port 3000.
 
+After login, each role opens its own home: `/student`, `/office`, `/department`, `/registrar`, or `/admin`. A signed-out visitor who opens one of those URLs goes to login. A student who opens `/admin` goes back to `/student`. Refresh keeps a valid session. Log out returns to the login page.
+
 ## Proxy
 
 `app/api/[...path]/route.ts` forwards `/api/*` to Tomcat and copies cookies both ways:
