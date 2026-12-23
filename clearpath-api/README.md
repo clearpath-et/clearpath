@@ -7,7 +7,7 @@ Java 17 Maven WAR for Tomcat **10.1** (Jakarta Servlet — `jakarta.servlet`, no
 ```
 et.clearpath
 ├── config
-├── filter      ← ApiErrorFilter, AuthFilter, RoleFilter
+├── filter      ← CorsFilter, ApiErrorFilter, AuthFilter, RoleFilter
 ├── servlet     ← HealthServlet, RegisterServlet, LoginServlet, LogoutServlet, MeServlet, DepartmentsServlet
 ├── service     ← HealthService, RegisterService, AuthService
 ├── dao
@@ -93,6 +93,9 @@ Stop with `Ctrl+C`.
 
 ```bash
 curl -s http://localhost:8080/api/health
+curl -s -D - -H "Origin: http://localhost:3000" http://localhost:8080/api/health
+curl -s -D - -X OPTIONS -H "Origin: http://localhost:3000" -H "Access-Control-Request-Method: POST" http://localhost:8080/api/auth/login
+curl -s -D - -H "Origin: http://evil.example" http://localhost:8080/api/health
 curl -s -X POST http://localhost:8080/api/auth/register -H "Content-Type: application/json" -d "{}"
 curl -s -c cookies.txt -X POST http://localhost:8080/api/auth/login -H "Content-Type: application/json" -d "{\"universityId\":\"UGR/1001/16\",\"password\":\"Selam123!\"}"
 curl -s -b cookies.txt http://localhost:8080/api/auth/me
@@ -105,6 +108,8 @@ curl -s -b admin.txt http://localhost:8080/api/admin/reports/summary
 curl -s -b cookies.txt -c cookies.txt -X POST http://localhost:8080/api/auth/logout
 ```
 
+`CorsFilter` runs first. It allows `http://localhost:3000` and `http://127.0.0.1:3000`, sends credentials so the cookie can go with the request, and answers a browser preflight with 200. A different origin returns 403. Filter order is CORS, then auth, then role.
+
 `AuthFilter` blocks `/api/*` unless the login cookie is valid. Register, login, health, and `GET /verify/*` stay public. A missing, bad, or expired token returns 401.
 
 `RoleFilter` then checks the signed-in role. A student cannot call office, registrar, or admin APIs. The wrong role returns 403. Each role still reaches its own APIs. The service must still check office ownership later.
@@ -113,7 +118,7 @@ curl -s -b cookies.txt -c cookies.txt -X POST http://localhost:8080/api/auth/log
 
 `POST /api/auth/login` accepts a university ID or email plus password. On success it sets an HttpOnly cookie with a signed JWT. `GET /api/auth/me` returns id, name, role, department, and office. `POST /api/auth/logout` clears the cookie. A wrong password returns a generic error.
 
-The same auth and role checks live in [`postman/ClearPath.postman_collection.json`](../postman/ClearPath.postman_collection.json). Import that collection and run the **Auth**, **Security**, and **Roles** folders.
+The same auth, role, and CORS checks live in [`postman/ClearPath.postman_collection.json`](../postman/ClearPath.postman_collection.json). Import that collection and run the **Auth**, **Security**, **Roles**, and **CORS** folders.
 
 Success answers are `{ "success": true, "data": ... }`. Failures are `{ "success": false, "error": "plain message" }` with a real HTTP status.
 

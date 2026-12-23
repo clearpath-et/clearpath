@@ -9,7 +9,6 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
-import jakarta.servlet.annotation.WebFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -18,7 +17,6 @@ import java.io.IOException;
 /**
  * Rejects private API calls before a servlet runs. Public verify stays open.
  */
-@WebFilter(filterName = "AuthFilter", urlPatterns = {"/api/*", "/verify/*"})
 public class AuthFilter implements Filter {
 
   public static final String USER_ID = "userId";
