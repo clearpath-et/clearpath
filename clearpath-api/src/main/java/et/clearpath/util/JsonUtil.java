@@ -1,9 +1,11 @@
 package et.clearpath.util;
 
 import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import com.google.gson.JsonSyntaxException;
 import et.clearpath.model.ApiException;
 import et.clearpath.model.ApiResponse;
+import et.clearpath.model.ClearanceStep;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -16,7 +18,9 @@ import java.nio.charset.StandardCharsets;
  */
 public final class JsonUtil {
 
-  private static final Gson GSON = new Gson();
+  private static final Gson GSON = new GsonBuilder()
+      .registerTypeAdapter(ClearanceStep.class, new ClearanceStepAdapter())
+      .create();
 
   private JsonUtil() {
   }
