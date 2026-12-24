@@ -4,7 +4,7 @@ Use this when you want to check auth without clicking through the website.
 
 ## Import
 
-1. Start MySQL with `db/schema.sql` and `db/seed.sql`.
+1. Apply `db/schema.sql` and `db/seed.sql` on Neon, then start the API.
 2. Start the API on port **8080**.
 3. Open Postman and import:
    - [`ClearPath.postman_collection.json`](ClearPath.postman_collection.json)
