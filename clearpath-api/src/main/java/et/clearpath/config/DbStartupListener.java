@@ -6,7 +6,7 @@ import jakarta.servlet.ServletContextListener;
 import jakarta.servlet.annotation.WebListener;
 
 /**
- * Starts the pool with the API and fails startup when MySQL or the JWT secret is missing.
+ * Starts the pool with the API and fails startup when Neon or the JWT secret is missing.
  */
 @WebListener
 public class DbStartupListener implements ServletContextListener {
