@@ -35,7 +35,7 @@ These passwords are for the local demo only.
 
 ## Website
 
-Start the API, then the site. Open [http://localhost:3000/login](http://localhost:3000/login) to sign in with a university ID or email. Each role then lands on its own home page. A student can open [New request](http://localhost:3000/student/new), keep a draft if the page refreshes, submit `POST /api/requests`, and then open the new request. If that academic year already has an active request, the form shows the message and a link to it. [Tracker](http://localhost:3000/student/requests) loads `GET /api/requests/{id}` and shows each office as pending, approved, or rejected, with the comment and date.
+Start the API, then the site. Open [http://localhost:3000/login](http://localhost:3000/login) to sign in with a university ID or email. Each role then lands on its own home page. A student can open [New request](http://localhost:3000/student/new), keep a draft if the page refreshes, submit `POST /api/requests`, and then open the new request. If that academic year already has an active request, the form shows the message and a link to it. [Tracker](http://localhost:3000/student/requests) loads `GET /api/requests/{id}` and shows each office as pending, approved, or rejected, with the comment and date. Dates appear in both calendars, for example `24 Tahsas 2019 E.C. (2 Jan 2027)`. The same pair is ready for a certificate issue date.
 
 ## Postman
 

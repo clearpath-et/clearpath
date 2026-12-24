@@ -12,7 +12,7 @@ et.clearpath
 ├── service     ← HealthService, RegisterService, AuthService, ClearanceRequestService
 ├── dao
 ├── model       ← ApiResponse, HealthStatus, CurrentUser
-└── util        ← JsonUtil, PasswordUtil, JwtUtil
+└── util        ← JsonUtil, PasswordUtil, JwtUtil, EthiopianDate
 ```
 
 ## Libraries (PRD)
@@ -135,5 +135,7 @@ Success answers are `{ "success": true, "data": ... }`. Failures are `{ "success
 `GET /api/admin/reports/summary` returns total, pending, rejected, and completed counts, plus pending requests per office. It is for admin. A student login returns 403.
 
 `POST /api/requests` is for a signed-in student. The body is `type` (`semester-end`, `graduation`, or `withdrawal`) and `academicYear` (four digits, like `2026`). One call creates the request and four `PENDING` steps: Library, Dormitory, Cafeteria, and Department. The request is marked `SUBMITTED`, then `IN_PROGRESS`. Registrar is not a step yet. A second active request for the same student and academic year returns 409. If any insert fails, the whole transaction rolls back.
+
+`EthiopianDate` converts a Gregorian date to the Ethiopian calendar. A certificate PDF should print the issue date with `EthiopianDate.formatCertificateDate`, for example `24 Tahsas 2019 E.C. (2 Jan 2027)`.
 
 `GET /api/requests/mine` returns the signed-in student's requests, newest first, each with its four office steps. `GET /api/requests/{id}` returns one request to the owner. A different student gets 404. Office staff can open a request that has a step for their office. The department head can open a request from their own department. The registrar can open any request. Each step includes office name, status, comment, reviewer name, and decided_at. Reviewer email, phone, and password hash are never returned.
