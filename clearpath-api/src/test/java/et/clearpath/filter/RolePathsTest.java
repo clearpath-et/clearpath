@@ -42,7 +42,9 @@ class RolePathsTest {
   void officeStaffAndDepartmentHeadReachOfficeApis() {
     assertTrue(RolePaths.allows("OFFICE_STAFF", "GET", "/api/offices"));
     assertTrue(RolePaths.allows("OFFICE_STAFF", "GET", "/api/office/steps"));
+    assertTrue(RolePaths.allows("OFFICE_STAFF", "GET", "/api/office/queue"));
     assertTrue(RolePaths.allows("DEPARTMENT_HEAD", "GET", "/api/offices"));
+    assertTrue(RolePaths.allows("DEPARTMENT_HEAD", "GET", "/api/office/queue"));
     assertTrue(RolePaths.allows("DEPARTMENT_HEAD", "POST", "/api/steps/4/reject"));
     assertFalse(RolePaths.allows("OFFICE_STAFF", "GET", "/api/admin/offices"));
     assertFalse(RolePaths.allows("DEPARTMENT_HEAD", "GET", "/api/registrar/requests"));

@@ -70,3 +70,29 @@ INSERT INTO users (
   ('UGR/1010/16', 'student10@clearpath.local', 'Eyob Fikadu', '+251 911000110',
    '$2a$10$LoyIhWoVWdzBwJJg2e/u1uvxmiH913VeFbFLC6GrXodfdBGmifl0G', 'STUDENT',
    (SELECT id FROM departments WHERE code = 'CS'), NULL, 1);
+
+INSERT INTO clearance_requests (student_id, type, academic_year, status, submitted_at)
+SELECT u.id, 'semester-end', '2026', 'IN_PROGRESS', NOW()
+FROM users u
+WHERE u.university_id = 'UGR/1001/16'
+  AND NOT EXISTS (
+    SELECT 1
+    FROM clearance_requests r
+    WHERE r.student_id = u.id
+      AND r.academic_year = '2026'
+      AND r.status NOT IN ('COMPLETED', 'CANCELLED')
+  );
+
+INSERT INTO clearance_steps (request_id, office_id, status)
+SELECT r.id, o.id, 'PENDING'
+FROM clearance_requests r
+JOIN users u ON u.id = r.student_id
+CROSS JOIN offices o
+LEFT JOIN clearance_steps s
+  ON s.request_id = r.id AND s.office_id = o.id
+WHERE u.university_id = 'UGR/1001/16'
+  AND r.academic_year = '2026'
+  AND r.type = 'semester-end'
+  AND r.status = 'IN_PROGRESS'
+  AND o.type IN ('LIBRARY', 'DORMITORY', 'CAFETERIA', 'DEPARTMENT')
+  AND s.id IS NULL;
