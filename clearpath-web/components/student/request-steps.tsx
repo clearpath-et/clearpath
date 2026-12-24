@@ -1,7 +1,7 @@
+import { formatBothCalendars } from "@/lib/ethiopianDate";
 import {
   stepBadgeStatus,
   stepCommentText,
-  stepDateText,
   stepStatusLabel,
   type ClearanceRequestView,
 } from "@/lib/request";
@@ -39,7 +39,9 @@ export function RequestSteps({ request }: { request: ClearanceRequestView }) {
         const tone = stepBadgeStatus(step.status);
         const last = index === request.steps.length - 1;
         const comment = stepCommentText(step);
-        const date = stepDateText(step, request.submittedAt);
+        const decided = formatBothCalendars(step.decidedAt);
+        const submitted = formatBothCalendars(request.submittedAt);
+        const date = decided ?? (submitted ? `Submitted ${submitted}` : "Not decided yet");
 
         return (
           <li key={step.id} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3">

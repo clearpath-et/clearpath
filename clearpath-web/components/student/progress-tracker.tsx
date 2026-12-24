@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { RequestSteps } from "@/components/student/request-steps";
+import { formatBothCalendars } from "@/lib/ethiopianDate";
 import {
   formatRequestStatus,
-  formatSubmittedAt,
   requestHref,
   requestTypeLabel,
   trackerHeadline,
@@ -16,7 +16,7 @@ export function ProgressTracker({
   request: ClearanceRequestView;
   otherRequests?: ClearanceRequestView[];
 }) {
-  const submitted = formatSubmittedAt(request.submittedAt);
+  const submitted = formatBothCalendars(request.submittedAt);
   const others = otherRequests.filter((item) => item.id !== request.id);
 
   return (
