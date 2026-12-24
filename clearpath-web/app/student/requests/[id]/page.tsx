@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { RequestDetail } from "@/components/student/request-detail";
 
 export const metadata: Metadata = {
-  title: "Request — ClearPath",
-  description: "See the office steps for one clearance request.",
+  title: "Tracker — ClearPath",
+  description: "See which office is waiting, approved, or blocking this clearance.",
 };
 
 export const instant = false;
