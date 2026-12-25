@@ -6,6 +6,7 @@ import com.google.gson.JsonSyntaxException;
 import et.clearpath.model.ApiException;
 import et.clearpath.model.ApiResponse;
 import et.clearpath.model.ClearanceStep;
+import et.clearpath.model.OfficeStepItem;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -20,6 +21,7 @@ public final class JsonUtil {
 
   private static final Gson GSON = new GsonBuilder()
       .registerTypeAdapter(ClearanceStep.class, new ClearanceStepAdapter())
+      .registerTypeAdapter(OfficeStepItem.class, new OfficeStepItemAdapter())
       .create();
 
   private JsonUtil() {
@@ -31,6 +33,26 @@ public final class JsonUtil {
       if (body.isBlank()) {
         throw new ApiException(HttpServletResponse.SC_BAD_REQUEST, "Send the form as JSON.");
       }
+      return parse(body, type);
+    } catch (IOException exception) {
+      throw new ApiException(HttpServletResponse.SC_BAD_REQUEST, "Could not read the request.");
+    }
+  }
+
+  public static <T> T readOptional(HttpServletRequest request, Class<T> type) {
+    try {
+      String body = new String(request.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+      if (body.isBlank()) {
+        return null;
+      }
+      return parse(body, type);
+    } catch (IOException exception) {
+      throw new ApiException(HttpServletResponse.SC_BAD_REQUEST, "Could not read the request.");
+    }
+  }
+
+  private static <T> T parse(String body, Class<T> type) {
+    try {
       T value = GSON.fromJson(body, type);
       if (value == null) {
         throw new ApiException(HttpServletResponse.SC_BAD_REQUEST, "Send the form as JSON.");
@@ -38,8 +60,6 @@ public final class JsonUtil {
       return value;
     } catch (JsonSyntaxException exception) {
       throw new ApiException(HttpServletResponse.SC_BAD_REQUEST, "Send the form as JSON.");
-    } catch (IOException exception) {
-      throw new ApiException(HttpServletResponse.SC_BAD_REQUEST, "Could not read the request.");
     }
   }
 
