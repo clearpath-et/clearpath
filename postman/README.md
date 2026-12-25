@@ -49,6 +49,10 @@ Open **Requests** and choose **Run folder**. Keep the request order. It register
 
 Open **Office Steps** and choose **Run folder**. Keep the request order. It verifies that a student gets **403** on `GET /api/office/steps?status=PENDING`, logs in as library staff, loads the first pending step, checks that rejecting with a blank reason returns **400**, approves with a comment, checks that a duplicate decision returns **409**, verifies dormitory staff get **403** on a library step, and verifies a missing cookie returns **401**.
 
+## Run the Step Ownership folder
+
+Open **Step Ownership** and choose **Run folder**. Keep the request order. It verifies that library staff get **403** when trying to approve or reject a pending dormitory step, confirms the dormitory step stays `PENDING`, confirms the same library staff can approve their own pending library step, and verifies a department head gets **403** on a dormitory step.
+
 ## Command line
 
 With the API running:
@@ -60,6 +64,7 @@ npx newman run postman/ClearPath.postman_collection.json --folder Roles -e postm
 npx newman run postman/ClearPath.postman_collection.json --folder CORS -e postman/ClearPath.local.postman_environment.json
 npx newman run postman/ClearPath.postman_collection.json --folder Requests -e postman/ClearPath.local.postman_environment.json
 npx newman run postman/ClearPath.postman_collection.json --folder "Office Steps" -e postman/ClearPath.local.postman_environment.json
+npx newman run postman/ClearPath.postman_collection.json --folder "Step Ownership" -e postman/ClearPath.local.postman_environment.json
 ```
 
 Add later API requests to this same collection.
