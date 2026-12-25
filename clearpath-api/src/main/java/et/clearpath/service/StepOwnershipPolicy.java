@@ -1,0 +1,86 @@
+package et.clearpath.service;
+
+import et.clearpath.model.ApiException;
+import et.clearpath.model.CurrentUser;
+import jakarta.servlet.http.HttpServletResponse;
+
+/**
+ * Enforces office and department ownership for clearance step decisions.
+ * This check runs in the service next to {@code RoleFilter}, and again inside the DB transaction.
+ */
+public final class StepOwnershipPolicy {
+
+  public static final String UNAUTHORIZED = "Sign in to continue.";
+  public static final String ROLE_FORBIDDEN =
+      "Only office staff or department heads can review steps.";
+  public static final String NO_OFFICE = "Your account is not assigned to an office.";
+  public static final String NO_DEPARTMENT = "Your account is not assigned to a department.";
+  public static final String WRONG_OFFICE_TYPE =
+      "Your account is not assigned to a reviewable office.";
+  public static final String STEP_FORBIDDEN =
+      "You cannot access clearance steps for another office.";
+
+  private StepOwnershipPolicy() {
+  }
+
+  public static CurrentUser requireReviewer(CurrentUser user) {
+    if (user == null) {
+      throw new ApiException(HttpServletResponse.SC_UNAUTHORIZED, UNAUTHORIZED);
+    }
+    String role = user.getRole();
+    if ("OFFICE_STAFF".equals(role)) {
+      if (user.getOffice() == null) {
+        throw forbidden(NO_OFFICE);
+      }
+      String officeType = user.getOffice().getType();
+      if ("DEPARTMENT".equals(officeType) || "REGISTRAR".equals(officeType)) {
+        throw forbidden(WRONG_OFFICE_TYPE);
+      }
+      return user;
+    }
+    if ("DEPARTMENT_HEAD".equals(role)) {
+      if (user.getOffice() == null || !"DEPARTMENT".equals(user.getOffice().getType())) {
+        throw forbidden(NO_OFFICE);
+      }
+      if (user.getDepartment() == null) {
+        throw forbidden(NO_DEPARTMENT);
+      }
+      return user;
+    }
+    throw forbidden(ROLE_FORBIDDEN);
+  }
+
+  public static boolean canDecide(
+      CurrentUser user, long stepOfficeId, String stepOfficeType, Long studentDepartmentId) {
+    if (user == null || user.getOffice() == null) {
+      return false;
+    }
+    String role = user.getRole();
+    if ("DEPARTMENT_HEAD".equals(role)) {
+      return "DEPARTMENT".equals(stepOfficeType)
+          && "DEPARTMENT".equals(user.getOffice().getType())
+          && user.getOffice().getId() == stepOfficeId
+          && user.getDepartment() != null
+          && studentDepartmentId != null
+          && user.getDepartment().getId() == studentDepartmentId;
+    }
+    if ("OFFICE_STAFF".equals(role)) {
+      if ("DEPARTMENT".equals(stepOfficeType) || "REGISTRAR".equals(stepOfficeType)) {
+        return false;
+      }
+      return user.getOffice().getId() == stepOfficeId;
+    }
+    return false;
+  }
+
+  public static void requireCanDecide(
+      CurrentUser user, long stepOfficeId, String stepOfficeType, Long studentDepartmentId) {
+    if (!canDecide(user, stepOfficeId, stepOfficeType, studentDepartmentId)) {
+      throw forbidden(STEP_FORBIDDEN);
+    }
+  }
+
+  private static ApiException forbidden(String message) {
+    return new ApiException(HttpServletResponse.SC_FORBIDDEN, message);
+  }
+}
