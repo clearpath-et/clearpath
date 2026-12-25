@@ -129,6 +129,8 @@ Success answers are `{ "success": true, "data": ... }`. Failures are `{ "success
 
 `GET /api/offices` lists the offices through the connection pool. It is for office staff and the department head. A student login returns 403.
 
+`GET /api/office/queue` returns up to 100 clearance steps for the signed-in staff member's office. It defaults to `status=PENDING`; `status` can be `PENDING`, `APPROVED`, `REJECTED`, or `ALL`. The optional `search` parameter matches a student's name or university ID. Department heads see only the Department steps for students in their own department. The seed data includes a pending request for `UGR/1001/16` to exercise this queue.
+
 `GET /api/departments` lists the seed departments. It needs a login cookie.
 
 `GET /api/admin/reports/summary` returns total, pending, rejected, and completed counts, plus pending requests per office. It is for admin. A student login returns 403.
