@@ -18,10 +18,10 @@ public class OfficeStepService {
 
   static final String BAD_ID = "Enter a valid step id.";
   static final String NOT_FOUND = "That clearance step was not found.";
-  static final String FORBIDDEN = "You cannot access clearance steps for another office.";
-  static final String ROLE_FORBIDDEN = "Only office staff or department heads can review steps.";
-  static final String NO_OFFICE = "Your account is not assigned to an office.";
-  static final String NO_DEPARTMENT = "Your account is not assigned to a department.";
+  static final String FORBIDDEN = StepOwnershipPolicy.STEP_FORBIDDEN;
+  static final String ROLE_FORBIDDEN = StepOwnershipPolicy.ROLE_FORBIDDEN;
+  static final String NO_OFFICE = StepOwnershipPolicy.NO_OFFICE;
+  static final String NO_DEPARTMENT = StepOwnershipPolicy.NO_DEPARTMENT;
   static final String ALREADY_DECIDED = "This clearance step has already been decided.";
   static final String INACTIVE_REQUEST = "This clearance request is no longer active.";
 
@@ -76,18 +76,25 @@ public class OfficeStepService {
       if (stored == null) {
         throw notFound();
       }
-      if (!canDecide(user, stored)) {
-        throw new ApiException(HttpServletResponse.SC_FORBIDDEN, FORBIDDEN);
-      }
+      StepOwnershipPolicy.requireCanDecide(
+          user, stored.officeId(), stored.officeType(), stored.studentDepartmentId());
       if (!isActiveRequest(stored.requestStatus())) {
         throw new ApiException(HttpServletResponse.SC_CONFLICT, INACTIVE_REQUEST);
       }
       if (!"PENDING".equals(stored.stepStatus())) {
         throw new ApiException(HttpServletResponse.SC_CONFLICT, ALREADY_DECIDED);
       }
-      return stepStore.decide(stepId, user.getId(), decisionStatus, comment);
+      return stepStore.decide(
+          stepId,
+          user.getId(),
+          decisionStatus,
+          comment,
+          locked -> StepOwnershipPolicy.canDecide(
+              user, locked.officeId(), locked.officeType(), locked.studentDepartmentId()));
     } catch (OfficeStepDao.StepNotFoundException exception) {
       throw notFound();
+    } catch (OfficeStepDao.StepForbiddenException exception) {
+      throw new ApiException(HttpServletResponse.SC_FORBIDDEN, FORBIDDEN);
     } catch (OfficeStepDao.StepConflictException exception) {
       throw new ApiException(HttpServletResponse.SC_CONFLICT, exception.getMessage());
     } catch (SQLException exception) {
@@ -98,31 +105,7 @@ public class OfficeStepService {
   }
 
   private CurrentUser requireOfficeReviewer(String token) {
-    CurrentUser user = sessionLookup.find(token);
-    if (user == null) {
-      throw new ApiException(HttpServletResponse.SC_UNAUTHORIZED, "Sign in to continue.");
-    }
-    String role = user.getRole();
-    if (!"OFFICE_STAFF".equals(role) && !"DEPARTMENT_HEAD".equals(role)) {
-      throw new ApiException(HttpServletResponse.SC_FORBIDDEN, ROLE_FORBIDDEN);
-    }
-    if ("DEPARTMENT_HEAD".equals(role) && user.getDepartment() == null) {
-      throw new ApiException(HttpServletResponse.SC_FORBIDDEN, NO_DEPARTMENT);
-    }
-    if ("OFFICE_STAFF".equals(role) && user.getOffice() == null) {
-      throw new ApiException(HttpServletResponse.SC_FORBIDDEN, NO_OFFICE);
-    }
-    return user;
-  }
-
-  private static boolean canDecide(CurrentUser user, OfficeStepDao.StoredStep stored) {
-    if ("DEPARTMENT_HEAD".equals(user.getRole())) {
-      return "DEPARTMENT".equals(stored.officeType())
-          && user.getDepartment() != null
-          && stored.studentDepartmentId() != null
-          && user.getDepartment().getId() == stored.studentDepartmentId();
-    }
-    return user.getOffice() != null && user.getOffice().getId() == stored.officeId();
+    return StepOwnershipPolicy.requireReviewer(sessionLookup.find(token));
   }
 
   private static boolean isActiveRequest(String status) {
@@ -159,8 +142,12 @@ public class OfficeStepService {
 
     OfficeStepDao.StoredStep findForDecision(long stepId) throws SQLException;
 
-    StepDecisionResult decide(long stepId, long reviewerId, String decisionStatus, String comment)
-        throws SQLException;
+    StepDecisionResult decide(
+        long stepId,
+        long reviewerId,
+        String decisionStatus,
+        String comment,
+        OfficeStepDao.OwnershipCheck ownershipCheck) throws SQLException;
   }
 
   private record DaoStore(OfficeStepDao stepDao) implements StepStore {
@@ -182,8 +169,12 @@ public class OfficeStepService {
 
     @Override
     public StepDecisionResult decide(
-        long stepId, long reviewerId, String decisionStatus, String comment) throws SQLException {
-      return stepDao.decide(stepId, reviewerId, decisionStatus, comment);
+        long stepId,
+        long reviewerId,
+        String decisionStatus,
+        String comment,
+        OfficeStepDao.OwnershipCheck ownershipCheck) throws SQLException {
+      return stepDao.decide(stepId, reviewerId, decisionStatus, comment, ownershipCheck);
     }
   }
 }
