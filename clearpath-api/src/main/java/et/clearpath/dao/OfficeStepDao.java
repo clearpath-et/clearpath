@@ -63,14 +63,21 @@ public class OfficeStepDao {
   }
 
   public StepDecisionResult decide(
-      long stepId, long reviewerId, String decisionStatus, String comment) throws SQLException {
+      long stepId,
+      long reviewerId,
+      String decisionStatus,
+      String comment,
+      OwnershipCheck ownershipCheck) throws SQLException {
     try (Connection connection = DbConfig.getConnection()) {
       boolean previousAutoCommit = connection.getAutoCommit();
       connection.setAutoCommit(false);
       try {
-        LockedStep locked = lockStep(connection, stepId);
+        StoredStep locked = lockStep(connection, stepId);
         if (locked == null) {
           throw new StepNotFoundException();
+        }
+        if (ownershipCheck == null || !ownershipCheck.allows(locked)) {
+          throw new StepForbiddenException();
         }
         if (!isActiveRequest(locked.requestStatus())) {
           throw new StepConflictException("This clearance request is no longer active.");
@@ -156,11 +163,14 @@ public class OfficeStepDao {
     return items;
   }
 
-  private LockedStep lockStep(Connection connection, long stepId) throws SQLException {
+  private StoredStep lockStep(Connection connection, long stepId) throws SQLException {
     String sql = """
-        SELECT s.request_id, s.status AS step_status, r.status AS request_status
+        SELECT s.id, s.request_id, s.office_id, o.type AS office_type, s.status AS step_status,
+               r.status AS request_status, u.department_id AS student_department_id
         FROM clearance_steps s
+        JOIN offices o ON o.id = s.office_id
         JOIN clearance_requests r ON r.id = s.request_id
+        JOIN users u ON u.id = r.student_id
         WHERE s.id = ?
         FOR UPDATE
         """;
@@ -170,10 +180,14 @@ public class OfficeStepDao {
         if (!rows.next()) {
           return null;
         }
-        return new LockedStep(
+        return new StoredStep(
+            rows.getLong("id"),
             rows.getLong("request_id"),
+            rows.getLong("office_id"),
+            rows.getString("office_type"),
             rows.getString("step_status"),
-            rows.getString("request_status"));
+            rows.getString("request_status"),
+            rows.getObject("student_department_id", Long.class));
       }
     }
   }
@@ -279,7 +293,9 @@ public class OfficeStepDao {
     }
   }
 
-  private record LockedStep(long requestId, String stepStatus, String requestStatus) {
+  @FunctionalInterface
+  public interface OwnershipCheck {
+    boolean allows(StoredStep step);
   }
 
   public record StoredStep(
@@ -295,6 +311,12 @@ public class OfficeStepDao {
   public static final class StepNotFoundException extends SQLException {
     public StepNotFoundException() {
       super("That clearance step was not found.");
+    }
+  }
+
+  public static final class StepForbiddenException extends SQLException {
+    public StepForbiddenException() {
+      super("You cannot access clearance steps for another office.");
     }
   }
 
