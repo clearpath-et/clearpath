@@ -45,6 +45,10 @@ Open **CORS** and choose **Run folder**. It checks that `http://localhost:3000` 
 
 Open **Requests** and choose **Run folder**. Keep the request order. It registers a unique student, logs in, and posts `POST /api/requests`. One call must create a request in `IN_PROGRESS` with four `PENDING` steps: Library, Dormitory, Cafeteria, and Department. A second submit for the same academic year must return **409** and add no extra request. The owner can then read `GET /api/requests/mine` and `GET /api/requests/{id}` with those four steps. A different student gets **404**. Library staff can open the same request by id. Staff still get **403** on `POST /api/requests` and on `GET /api/requests/mine`. A missing cookie gets **401**.
 
+## Run the Office Steps folder
+
+Open **Office Steps** and choose **Run folder**. Keep the request order. It verifies that a student gets **403** on `GET /api/office/steps?status=PENDING`, logs in as library staff, loads the first pending step, checks that rejecting with a blank reason returns **400**, approves with a comment, checks that a duplicate decision returns **409**, verifies dormitory staff get **403** on a library step, and verifies a missing cookie returns **401**.
+
 ## Command line
 
 With the API running:
@@ -55,6 +59,7 @@ npx newman run postman/ClearPath.postman_collection.json --folder Security -e po
 npx newman run postman/ClearPath.postman_collection.json --folder Roles -e postman/ClearPath.local.postman_environment.json
 npx newman run postman/ClearPath.postman_collection.json --folder CORS -e postman/ClearPath.local.postman_environment.json
 npx newman run postman/ClearPath.postman_collection.json --folder Requests -e postman/ClearPath.local.postman_environment.json
+npx newman run postman/ClearPath.postman_collection.json --folder "Office Steps" -e postman/ClearPath.local.postman_environment.json
 ```
 
 Add later API requests to this same collection.

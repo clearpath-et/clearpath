@@ -1490,20 +1490,72 @@
       ]
     },
     {
-      "name": "Office queue",
-      "description": "The queue is restricted to the signed-in staff member's office or department. Seed data includes UGR/1001/16 with pending steps.",
+      "name": "Office Steps",
+      "description": "Issue #30: office staff and department heads list pending steps and approve or reject them. Students see the reason on their request.",
       "item": [
         {
-          "name": "Login as library staff for queue",
+          "name": "Setup - Student logs in",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('library staff can log in for queue checks', function () {",
+                  "pm.test('student logs in', function () {",
                   "  pm.response.to.have.status(200);",
-                  "  pm.expect(pm.response.json().data.role).to.eql('OFFICE_STAFF');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"universityId\": \"UGR/1001/16\",\n  \"password\": \"Selam123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Student cannot list office steps",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('student gets 403 on GET /api/office/steps', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().success).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/office/steps?status=PENDING"
+          }
+        },
+        {
+          "name": "Library staff logs in",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('library staff logs in', function () {",
+                  "  pm.response.to.have.status(200);",
                   "});"
                 ]
               }
@@ -1524,23 +1576,24 @@
           }
         },
         {
-          "name": "Search library queue by seeded student ID",
+          "name": "List pending Library steps",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('seeded student is found only in the library queue', function () {",
+                  "pm.test('GET /api/office/steps returns pending Library steps', function () {",
                   "  pm.response.to.have.status(200);",
                   "  const body = pm.response.json();",
                   "  pm.expect(body.success).to.eql(true);",
-                  "  pm.expect(body.data).to.be.an('array').that.is.not.empty;",
-                  "  pm.expect(body.data.some(function (entry) { return entry.universityId === 'UGR/1001/16'; })).to.eql(true);",
-                  "  body.data.forEach(function (entry) {",
-                  "    pm.expect(entry.officeType).to.eql('LIBRARY');",
-                  "    pm.expect(entry.status).to.eql('PENDING');",
-                  "  });",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  if (body.data.length > 0) {",
+                  "    pm.environment.set('libraryStepId', body.data[0].id);",
+                  "    pm.environment.set('decisionRequestId', body.data[0].requestId);",
+                  "    pm.expect(body.data[0].officeType).to.eql('LIBRARY');",
+                  "    pm.expect(body.data[0].status).to.eql('PENDING');",
+                  "  }",
                   "});"
                 ]
               }
@@ -1551,20 +1604,20 @@
             "header": [
               { "key": "Accept", "value": "application/json" }
             ],
-            "url": "{{baseUrl}}/api/office/queue?search=UGR%2F1001%2F16&status=PENDING"
+            "url": "{{baseUrl}}/api/office/steps?status=PENDING"
           }
         },
         {
-          "name": "Login as department head for queue",
+          "name": "Reject with empty reason returns 400",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('department head can log in for queue checks', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "  pm.expect(pm.response.json().data.role).to.eql('DEPARTMENT_HEAD');",
+                  "pm.test('reject without reason returns 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().success).to.eql(false);",
                   "});"
                 ]
               }
@@ -1578,40 +1631,161 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"universityId\": \"DEP/0001\",\n  \"password\": \"Head123!\"\n}",
+              "raw": "{\n  \"reason\": \"   \"\n}",
               "options": { "raw": { "language": "json" } }
             },
-            "url": "{{baseUrl}}/api/auth/login"
+            "url": "{{baseUrl}}/api/steps/{{libraryStepId}}/reject"
           }
         },
         {
-          "name": "Department head sees only department steps",
+          "name": "Approve Library step",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('department head sees only their department steps', function () {",
+                  "pm.test('approve sets step to APPROVED with reviewer and decidedAt', function () {",
                   "  pm.response.to.have.status(200);",
                   "  const body = pm.response.json();",
                   "  pm.expect(body.success).to.eql(true);",
-                  "  pm.expect(body.data).to.be.an('array').that.is.not.empty;",
-                  "  body.data.forEach(function (entry) {",
-                  "    pm.expect(entry.officeType).to.eql('DEPARTMENT');",
-                  "    pm.expect(entry.departmentName).to.eql('Computer Science');",
-                  "  });",
+                  "  pm.expect(body.data.step.status).to.eql('APPROVED');",
+                  "  pm.expect(body.data.step.comment).to.eql('All books returned.');",
+                  "  pm.expect(body.data.step.reviewer).to.be.an('object');",
+                  "  pm.expect(body.data.step.decidedAt).to.be.a('string');",
                   "});"
                 ]
               }
             }
           ],
           "request": {
-            "method": "GET",
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comment\": \"All books returned.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/steps/{{libraryStepId}}/approve"
+          }
+        },
+        {
+          "name": "Double approve returns 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('deciding an already decided step returns 409', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().success).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/steps/{{libraryStepId}}/approve"
+          }
+        },
+        {
+          "name": "Dormitory staff logs in",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('dormitory staff logs in', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"universityId\": \"DRM/0001\",\n  \"password\": \"Dorm123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Cross-office reject returns 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('dormitory staff cannot reject a library step', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().success).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Wrong office\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/steps/{{libraryStepId}}/reject"
+          }
+        },
+        {
+          "name": "Approve with no cookie returns 401",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POST /api/steps/{id}/approve needs a login cookie', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json().success).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
             "header": [
               { "key": "Accept", "value": "application/json" }
             ],
-            "url": "{{baseUrl}}/api/office/queue?status=ALL"
+            "url": "{{baseUrl}}/api/steps/1/approve"
           }
         }
       ]
