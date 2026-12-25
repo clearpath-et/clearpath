@@ -43,6 +43,9 @@ export type ClearanceStepView = {
   officeName: string;
   officeType: string;
   status: string;
+  comment: string | null;
+  decidedAt: string | null;
+  reviewerName: string | null;
 };
 
 export type ClearanceRequestView = {
@@ -165,6 +168,38 @@ export function formatSubmittedAt(value: string | null): string | null {
     dateStyle: "medium",
     timeStyle: "short",
   });
+}
+
+export function stepStatusLabel(status: string): string {
+  const badge = stepBadgeStatus(status);
+  if (badge === "approved") return "Approved";
+  if (badge === "rejected") return "Rejected";
+  return "Pending";
+}
+
+export function stepCommentText(step: ClearanceStepView): string {
+  const comment = step.comment?.trim();
+  if (comment) return comment;
+  if (step.status === "REJECTED") return "No reason was given.";
+  if (step.status === "APPROVED") return "Approved with no extra comment.";
+  return "Waiting for this office.";
+}
+
+export function stepDateText(step: ClearanceStepView, submittedAt: string | null): string {
+  const decided = formatSubmittedAt(step.decidedAt);
+  if (decided) return decided;
+  const submitted = formatSubmittedAt(submittedAt);
+  if (submitted) return `Submitted ${submitted}`;
+  return "Not decided yet";
+}
+
+export function trackerHeadline(request: ClearanceRequestView): string {
+  const blocked = request.steps.find((step) => step.status === "REJECTED");
+  if (blocked) return `${blocked.officeName} is blocking this request.`;
+  const waiting = request.steps.find((step) => step.status === "PENDING");
+  if (waiting) return `Waiting on ${waiting.officeName}.`;
+  if (request.steps.length === 0) return "No office steps yet.";
+  return "Every office has signed off.";
 }
 
 export function readRequestDraft(userId: number): RequestFormValues | null {
@@ -354,6 +389,9 @@ export function readClearanceRequest(value: unknown): ClearanceRequestView | nul
       officeName: step.officeName,
       officeType: step.officeType,
       status: step.status,
+      comment: readNullableString(step.comment),
+      decidedAt: readNullableString(step.decidedAt),
+      reviewerName: readReviewerName(step.reviewer),
     });
   }
 
@@ -375,6 +413,19 @@ function isSuccessEnvelope(body: unknown): body is { success: true; data: unknow
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
   return value as Record<string, unknown>;
+}
+
+function readNullableString(value: unknown): string | null {
+  if (value == null) return null;
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function readReviewerName(value: unknown): string | null {
+  const reviewer = asRecord(value);
+  if (!reviewer) return null;
+  return readNullableString(reviewer.name);
 }
 
 function firstString(...values: unknown[]): string | null {

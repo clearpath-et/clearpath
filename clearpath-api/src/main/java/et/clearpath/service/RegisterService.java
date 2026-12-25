@@ -1,5 +1,6 @@
 package et.clearpath.service;
 
+import et.clearpath.dao.SqlErrors;
 import et.clearpath.dao.UserDao;
 import et.clearpath.model.ApiException;
 import et.clearpath.model.PublicUser;
@@ -8,7 +9,6 @@ import et.clearpath.util.PasswordUtil;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.sql.SQLException;
-import java.sql.SQLIntegrityConstraintViolationException;
 
 /**
  * Creates a student account and returns the public profile.
@@ -39,11 +39,9 @@ public class RegisterService {
           valid.phone(),
           hash,
           valid.departmentId());
-    } catch (SQLIntegrityConstraintViolationException exception) {
-      throw duplicate(exception);
     } catch (SQLException exception) {
-      if (exception.getCause() instanceof SQLIntegrityConstraintViolationException cause) {
-        throw duplicate(cause);
+      if (SqlErrors.uniqueViolation(exception)) {
+        throw duplicate(exception);
       }
       throw new ApiException(
           HttpServletResponse.SC_INTERNAL_SERVER_ERROR,

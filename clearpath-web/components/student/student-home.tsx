@@ -162,7 +162,7 @@ function CurrentRequest({ request }: { request: ClearanceRequestView }) {
             {requestTypeLabel(request.type)} · {request.academicYear}
           </h2>
           <p className="mt-1.5 text-sm leading-relaxed text-muted">
-            {formatRequestStatus(request.status)}. Each office is shown below.
+            {formatRequestStatus(request.status)}. Open the tracker to see comments and dates.
           </p>
         </div>
         <StatusBadge status={requestBadgeStatus(request.status)} />

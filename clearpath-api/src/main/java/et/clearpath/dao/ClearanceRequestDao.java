@@ -9,7 +9,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.SQLIntegrityConstraintViolationException;
 import java.sql.Statement;
 import java.sql.Timestamp;
 import java.time.format.DateTimeFormatter;
@@ -192,7 +191,7 @@ public class ClearanceRequestDao {
         VALUES (?, ?, ?, 'DRAFT')
         """;
     try (PreparedStatement statement =
-             connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+             connection.prepareStatement(sql, new String[] {"id"})) {
       statement.setLong(1, studentId);
       statement.setString(2, type);
       statement.setString(3, academicYear);
@@ -203,8 +202,8 @@ public class ClearanceRequestDao {
         }
         return keys.getLong(1);
       }
-    } catch (SQLIntegrityConstraintViolationException exception) {
-      if (isActiveYearConflict(exception)) {
+    } catch (SQLException exception) {
+      if (SqlErrors.uniqueViolation(exception) && isActiveYearConflict(exception)) {
         throw new ActiveRequestExistsException(exception);
       }
       throw exception;
@@ -289,7 +288,13 @@ public class ClearanceRequestDao {
         JOIN offices o ON o.id = s.office_id
         LEFT JOIN users u ON u.id = s.reviewer_id
         WHERE s.request_id = ?
-        ORDER BY FIELD(o.type, 'LIBRARY', 'DORMITORY', 'CAFETERIA', 'DEPARTMENT')
+        ORDER BY CASE o.type
+          WHEN 'LIBRARY' THEN 1
+          WHEN 'DORMITORY' THEN 2
+          WHEN 'CAFETERIA' THEN 3
+          WHEN 'DEPARTMENT' THEN 4
+          ELSE 5
+        END
         """;
     List<ClearanceStep> steps = new ArrayList<>();
     try (PreparedStatement statement = connection.prepareStatement(sql)) {

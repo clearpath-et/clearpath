@@ -12,7 +12,7 @@ et.clearpath
 ├── service     ← HealthService, RegisterService, AuthService, ClearanceRequestService
 ├── dao
 ├── model       ← ApiResponse, HealthStatus, CurrentUser
-└── util        ← JsonUtil, PasswordUtil, JwtUtil
+└── util        ← JsonUtil, PasswordUtil, JwtUtil, EthiopianDate
 ```
 
 ## Libraries (PRD)
@@ -23,6 +23,7 @@ Versions live in `pom.xml` `<properties>` — bump there, not in each dependency
 | --- | --- |
 | **Gson** | JSON for request/response bodies |
 | **HikariCP** | Fast JDBC connection pool |
+| **PostgreSQL JDBC** | Talks to Neon Postgres |
 | **jBCrypt** | Password hashing through `PasswordUtil` |
 | **java-jwt** (Auth0) | Create and verify JWTs |
 | **OpenPDF** | PDF generation (tickets / receipts) |
@@ -34,7 +35,7 @@ Versions live in `pom.xml` `<properties>` — bump there, not in each dependency
 
 - JDK **17+**
 - Apache Maven **3.9+** *(or use the included Maven Wrapper — no global Maven needed)*
-- MySQL 8 with the `clearpath` database from `db/schema.sql`
+- Neon Postgres with the tables from `db/schema.sql`
 - (Optional) a local Tomcat 10.1 if you prefer deploying the WAR yourself
 
 ## Build the WAR
@@ -49,16 +50,14 @@ Artifact: `target/clearpath-api.war`
 
 ## Database pool
 
-The API reads MySQL settings from the environment. Copy the names from `.env.example`. Do not commit a real password.
+The API reads the Neon connection from the environment. Copy the names from `.env.example`. A Neon `postgresql://` URL is enough when it already contains the user and password. Do not commit a real password.
 
 ```bash
-export CLEARPATH_DB_URL=jdbc:mysql://127.0.0.1:3306/clearpath
-export CLEARPATH_DB_USER=clearpath
-export CLEARPATH_DB_PASSWORD=your-local-password
-export CLEARPATH_JWT_SECRET=replace-with-a-long-local-secret
+export CLEARPATH_DB_URL='postgresql://USER:PASSWORD@HOST-pooler.REGION.aws.neon.tech/neondb?sslmode=require'
+export CLEARPATH_JWT_SECRET=replace-with-a-long-secret
 ```
 
-If MySQL is down, or a variable is missing, startup fails with a clear message. `CLEARPATH_JWT_SECRET` must be at least 16 characters.
+If Neon is down, or a variable is missing, startup fails with a clear message. `CLEARPATH_JWT_SECRET` must be at least 16 characters. Use the pooled Neon host for the running API. The pool turns off server-side prepared statements for that host.
 
 ## Run locally (Tomcat 10.x via Cargo)
 
@@ -112,7 +111,7 @@ curl -s -b cookies.txt http://localhost:8080/api/requests/mine
 curl -s -b cookies.txt http://localhost:8080/api/requests/1
 ```
 
-`CorsFilter` runs first. It allows `http://localhost:3000` and `http://127.0.0.1:3000`, sends credentials so the cookie can go with the request, and answers a browser preflight with 200. A different origin returns 403. Filter order is CORS, then auth, then role.
+`CorsFilter` runs first. It allows `http://localhost:3000` and `http://127.0.0.1:3000`, plus any origin listed in `CLEARPATH_WEB_ORIGIN`. It sends credentials so the cookie can go with the request, and answers a browser preflight with 200. A different origin returns 403. Filter order is CORS, then auth, then role.
 
 `AuthFilter` blocks `/api/*` unless the login cookie is valid. Register, login, health, and `GET /verify/*` stay public. A missing, bad, or expired token returns 401.
 
@@ -137,5 +136,7 @@ Success answers are `{ "success": true, "data": ... }`. Failures are `{ "success
 `GET /api/admin/reports/summary` returns total, pending, rejected, and completed counts, plus pending requests per office. It is for admin. A student login returns 403.
 
 `POST /api/requests` is for a signed-in student. The body is `type` (`semester-end`, `graduation`, or `withdrawal`) and `academicYear` (four digits, like `2026`). One call creates the request and four `PENDING` steps: Library, Dormitory, Cafeteria, and Department. The request is marked `SUBMITTED`, then `IN_PROGRESS`. Registrar is not a step yet. A second active request for the same student and academic year returns 409. If any insert fails, the whole transaction rolls back.
+
+`EthiopianDate` converts a Gregorian date to the Ethiopian calendar. A certificate PDF should print the issue date with `EthiopianDate.formatCertificateDate`, for example `24 Tahsas 2019 E.C. (2 Jan 2027)`.
 
 `GET /api/requests/mine` returns the signed-in student's requests, newest first, each with its four office steps. `GET /api/requests/{id}` returns one request to the owner. A different student gets 404. Office staff can open a request that has a step for their office. The department head can open a request from their own department. The registrar can open any request. Each step includes office name, status, comment, reviewer name, and decided_at. Reviewer email, phone, and password hash are never returned.
