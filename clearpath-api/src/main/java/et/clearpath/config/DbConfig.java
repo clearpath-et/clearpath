@@ -7,7 +7,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 
 /**
- * HikariCP pool. DAOs borrow a connection and close it so it returns to the pool.
+ * HikariCP pool for Neon Postgres. DAOs borrow a connection and close it so it returns to the pool.
  */
 public final class DbConfig {
 
@@ -21,32 +21,35 @@ public final class DbConfig {
       return;
     }
 
-    String url = required("CLEARPATH_DB_URL");
-    String user = required("CLEARPATH_DB_USER");
-    String password = password();
+    DbSettings settings = DbSettings.fromEnvironment();
 
     HikariConfig config = new HikariConfig();
-    config.setDriverClassName("com.mysql.cj.jdbc.Driver");
-    config.setJdbcUrl(url);
-    config.setUsername(user);
-    config.setPassword(password);
-    config.setMaximumPoolSize(10);
+    config.setDriverClassName("org.postgresql.Driver");
+    config.setJdbcUrl(settings.jdbcUrl);
+    config.setUsername(settings.user);
+    config.setPassword(settings.password);
+    config.setMaximumPoolSize(5);
+    config.setMinimumIdle(1);
     config.setPoolName("clearpath");
-    config.setConnectionTimeout(5_000);
+    config.setConnectionTimeout(25_000);
+    config.setValidationTimeout(5_000);
+    config.setIdleTimeout(300_000);
+    config.setMaxLifetime(600_000);
+    config.setKeepaliveTime(120_000);
 
     try {
       HikariDataSource pool = new HikariDataSource(config);
       try (Connection connection = pool.getConnection()) {
         if (!connection.isValid(2)) {
           pool.close();
-          throw new SQLException("MySQL connection was not valid");
+          throw new SQLException("Postgres connection was not valid");
         }
       }
       dataSource = pool;
     } catch (SQLException | RuntimeException exception) {
       stop();
       throw new IllegalStateException(
-          "ClearPath could not connect to MySQL. Check CLEARPATH_DB_URL, CLEARPATH_DB_USER, and CLEARPATH_DB_PASSWORD.",
+          "ClearPath could not connect to Neon Postgres. Check CLEARPATH_DB_URL and the database password.",
           exception);
     }
   }
@@ -63,21 +66,5 @@ public final class DbConfig {
       dataSource.close();
       dataSource = null;
     }
-  }
-
-  private static String required(String name) {
-    String value = System.getenv(name);
-    if (value == null || value.isBlank()) {
-      throw new IllegalStateException("Missing environment variable " + name);
-    }
-    return value;
-  }
-
-  private static String password() {
-    String value = System.getenv("CLEARPATH_DB_PASSWORD");
-    if (value == null) {
-      throw new IllegalStateException("Missing environment variable CLEARPATH_DB_PASSWORD");
-    }
-    return value;
   }
 }

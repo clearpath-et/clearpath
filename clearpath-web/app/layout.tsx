@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   description: "ClearPath checks the API through the same origin.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${notoSans.variable} h-full`}>
       <body className="min-h-full bg-background font-sans text-ink antialiased">

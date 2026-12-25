@@ -10,7 +10,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.SQLIntegrityConstraintViolationException;
 import java.sql.Statement;
 
 /**
@@ -40,10 +39,10 @@ public class UserDao {
     String sql = """
         INSERT INTO users (
           university_id, email, full_name, phone, password_hash, role, department_id, active
-        ) VALUES (?, ?, ?, ?, ?, 'STUDENT', ?, 1)
+        ) VALUES (?, ?, ?, ?, ?, 'STUDENT', ?, TRUE)
         """;
     try (Connection connection = DbConfig.getConnection();
-         PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+         PreparedStatement statement = connection.prepareStatement(sql, new String[] {"id"})) {
       statement.setString(1, universityId);
       statement.setString(2, email);
       statement.setString(3, fullName);
@@ -63,8 +62,6 @@ public class UserDao {
             departmentId,
             true);
       }
-    } catch (SQLIntegrityConstraintViolationException exception) {
-      throw exception;
     }
   }
 
@@ -100,7 +97,7 @@ public class UserDao {
                 rows.getString("role"),
                 department,
                 office),
-            rows.getInt("active") == 1);
+            rows.getBoolean("active"));
       }
     }
   }
@@ -129,7 +126,7 @@ public class UserDao {
                 rows.getString("phone"),
                 rows.getString("role"),
                 departmentId,
-                rows.getInt("active") == 1),
+                rows.getBoolean("active")),
             rows.getString("password_hash"));
       }
     }

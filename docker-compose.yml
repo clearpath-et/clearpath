@@ -1,0 +1,27 @@
+# API and website for a machine that already has Neon.
+# Database credentials stay in clearpath-api/.env and are not copied into the images.
+services:
+  api:
+    build:
+      context: .
+      dockerfile: clearpath-api/Dockerfile
+    env_file:
+      - clearpath-api/.env
+    environment:
+      CLEARPATH_WEB_ORIGIN: ${CLEARPATH_WEB_ORIGIN:-http://localhost:3000}
+    ports:
+      - "${API_HOST_PORT:-8080}:8080"
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./clearpath-web
+      dockerfile: Dockerfile
+    environment:
+      CLEARPATH_API_ORIGIN: http://api:8080
+    ports:
+      - "${WEB_HOST_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped

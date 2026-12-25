@@ -41,8 +41,19 @@ public final class AuthCookie {
     cookie.setHttpOnly(true);
     cookie.setPath("/");
     cookie.setMaxAge(maxAge);
-    cookie.setSecure(request.isSecure());
+    cookie.setSecure(secure(request));
     cookie.setAttribute("SameSite", "Lax");
     return cookie;
+  }
+
+  static boolean secure(HttpServletRequest request) {
+    if (request.isSecure()) {
+      return true;
+    }
+    String forwarded = request.getHeader("X-Forwarded-Proto");
+    if (forwarded == null || forwarded.isBlank()) {
+      return false;
+    }
+    return "https".equalsIgnoreCase(forwarded.split(",")[0].trim());
   }
 }

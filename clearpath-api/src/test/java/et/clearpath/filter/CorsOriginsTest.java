@@ -15,6 +15,14 @@ class CorsOriginsTest {
   }
 
   @Test
+  void aDeployedWebOriginCanBeAllowed() {
+    assertTrue(CorsOrigins.allows(
+        "https://clearpath.example",
+        "https://clearpath.example, https://www.clearpath.example"));
+    assertFalse(CorsOrigins.allows("https://evil.example", "https://clearpath.example"));
+  }
+
+  @Test
   void aDifferentOriginIsRejected() {
     assertFalse(CorsOrigins.allows("http://evil.example"));
     assertFalse(CorsOrigins.allows("http://localhost:8080"));
