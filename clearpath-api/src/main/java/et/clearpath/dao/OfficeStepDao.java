@@ -86,7 +86,7 @@ public class OfficeStepDao {
           throw new StepConflictException("This clearance step has already been decided.");
         }
 
-        updateStep(connection, stepId, reviewerId, decisionStatus, comment);
+        updateStep(connection, stepId, locked.officeId(), reviewerId, decisionStatus, comment);
         String requestStatus = locked.requestStatus();
         if ("APPROVED".equals(decisionStatus)
             && allStepsApproved(connection, locked.requestId())
@@ -172,7 +172,8 @@ public class OfficeStepDao {
         JOIN clearance_requests r ON r.id = s.request_id
         JOIN users u ON u.id = r.student_id
         WHERE s.id = ?
-        FOR UPDATE
+        FOR UPDATE OF s, r
+        FOR SHARE OF o, u
         """;
     try (PreparedStatement statement = connection.prepareStatement(sql)) {
       statement.setLong(1, stepId);
@@ -193,18 +194,24 @@ public class OfficeStepDao {
   }
 
   private void updateStep(
-      Connection connection, long stepId, long reviewerId, String decisionStatus, String comment)
+      Connection connection,
+      long stepId,
+      long officeId,
+      long reviewerId,
+      String decisionStatus,
+      String comment)
       throws SQLException {
     String sql = """
         UPDATE clearance_steps
         SET status = ?, reviewer_id = ?, comment = ?, decided_at = NOW()
-        WHERE id = ?
+        WHERE id = ? AND office_id = ? AND status = 'PENDING'
         """;
     try (PreparedStatement statement = connection.prepareStatement(sql)) {
       statement.setString(1, decisionStatus);
       statement.setLong(2, reviewerId);
       statement.setString(3, comment);
       statement.setLong(4, stepId);
+      statement.setLong(5, officeId);
       if (statement.executeUpdate() != 1) {
         throw new SQLException("The clearance step could not be updated.");
       }
