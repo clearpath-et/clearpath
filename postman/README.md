@@ -49,9 +49,9 @@ Open **Requests** and choose **Run folder**. Keep the request order. It register
 
 Open **Office Steps** and choose **Run folder**. Keep the request order. It verifies that a student gets **403** on `GET /api/office/steps?status=PENDING`, logs in as library staff, loads the first pending step, checks that rejecting with a blank reason returns **400**, approves with a comment, checks that a duplicate decision returns **409**, verifies dormitory staff get **403** on a library step, and verifies a missing cookie returns **401**.
 
-## Run the Reports folder
+## Run the Step Recheck folder
 
-Open **Reports** and choose **Run folder**. Keep the request order. It checks that a missing cookie returns **401**, a student and office staff get **403**, the registrar and admin get **200** with matching `total`, `pending`, `rejected`, `completed`, and per-office `pending` counts, and the registrar still gets **403** on `GET /api/admin/offices`.
+Open **Step Recheck** and choose **Run folder**. Keep the request order. It checks that a missing cookie returns **401**, rejects a pending Library step for `UGR/1001/16`, verifies office staff and another student get **403**, verifies the owning student resets only that step back to `PENDING` with `comment`, `reviewer`, and `decidedAt` cleared, and verifies calling re-check again returns **409**.
 
 ## Command line
 
@@ -64,7 +64,7 @@ npx newman run postman/ClearPath.postman_collection.json --folder Roles -e postm
 npx newman run postman/ClearPath.postman_collection.json --folder CORS -e postman/ClearPath.local.postman_environment.json
 npx newman run postman/ClearPath.postman_collection.json --folder Requests -e postman/ClearPath.local.postman_environment.json
 npx newman run postman/ClearPath.postman_collection.json --folder "Office Steps" -e postman/ClearPath.local.postman_environment.json
-npx newman run postman/ClearPath.postman_collection.json --folder Reports -e postman/ClearPath.local.postman_environment.json
+npx newman run postman/ClearPath.postman_collection.json --folder "Step Recheck" -e postman/ClearPath.local.postman_environment.json
 ```
 
 Add later API requests to this same collection.

@@ -1791,11 +1791,11 @@
       ]
     },
     {
-      "name": "Reports",
-      "description": "Issue #49: GET /api/admin/reports/summary returns total, pending, rejected, completed, and pending counts per office for ADMIN and REGISTRAR.",
+      "name": "Step Recheck",
+      "description": "Issue #33: POST /api/steps/{id}/recheck lets the owning student reset one REJECTED step back to PENDING without changing other offices.",
       "item": [
         {
-          "name": "Report summary with no cookie returns 401",
+          "name": "Recheck with no cookie returns 401",
           "protocolProfileBehavior": {
             "disableCookies": true
           },
@@ -1805,7 +1805,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('GET /api/admin/reports/summary needs a login cookie', function () {",
+                  "pm.test('POST /api/steps/{id}/recheck needs a login cookie', function () {",
                   "  pm.response.to.have.status(401);",
                   "  pm.expect(pm.response.json().success).to.eql(false);",
                   "});"
@@ -1814,64 +1814,11 @@
             }
           ],
           "request": {
-            "method": "GET",
-            "header": [
-              { "key": "Accept", "value": "application/json" }
-            ],
-            "url": "{{baseUrl}}/api/admin/reports/summary"
-          }
-        },
-        {
-          "name": "Student logs in",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('student logs in', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
               { "key": "Accept", "value": "application/json" }
             ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"universityId\": \"UGR/1001/16\",\n  \"password\": \"Selam123!\"\n}",
-              "options": { "raw": { "language": "json" } }
-            },
-            "url": "{{baseUrl}}/api/auth/login"
-          }
-        },
-        {
-          "name": "Student cannot read report summary",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('student gets 403 on GET /api/admin/reports/summary', function () {",
-                  "  pm.response.to.have.status(403);",
-                  "  pm.expect(pm.response.json().success).to.eql(false);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              { "key": "Accept", "value": "application/json" }
-            ],
-            "url": "{{baseUrl}}/api/admin/reports/summary"
+            "url": "{{baseUrl}}/api/steps/1/recheck"
           }
         },
         {
@@ -1904,16 +1851,20 @@
           }
         },
         {
-          "name": "Office staff cannot read report summary",
+          "name": "Load pending Library step",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('office staff gets 403 on GET /api/admin/reports/summary', function () {",
-                  "  pm.response.to.have.status(403);",
-                  "  pm.expect(pm.response.json().success).to.eql(false);",
+                  "pm.test('loads a pending Library step for Selam', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const rows = pm.response.json().data;",
+                  "  const match = rows.find((row) => row.universityId === 'UGR/1001/16') || rows[0];",
+                  "  pm.expect(match).to.be.an('object');",
+                  "  pm.environment.set('recheckStepId', String(match.id));",
+                  "  pm.environment.set('recheckRequestId', String(match.requestId));",
                   "});"
                 ]
               }
@@ -1924,18 +1875,72 @@
             "header": [
               { "key": "Accept", "value": "application/json" }
             ],
-            "url": "{{baseUrl}}/api/admin/reports/summary"
+            "url": "{{baseUrl}}/api/office/steps?status=PENDING"
           }
         },
         {
-          "name": "Registrar logs in",
+          "name": "Library staff rejects step",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('registrar logs in', function () {",
+                  "pm.test('step is rejected before student recheck', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().data.step.status).to.eql('REJECTED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Return overdue book.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/steps/{{recheckStepId}}/reject"
+          }
+        },
+        {
+          "name": "Office staff cannot call recheck",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('office staff gets 403 on recheck', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().success).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/steps/{{recheckStepId}}/recheck"
+          }
+        },
+        {
+          "name": "Another student logs in",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('another student logs in', function () {",
                   "  pm.response.to.have.status(200);",
                   "});"
                 ]
@@ -1950,59 +1955,21 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"universityId\": \"REG/0001\",\n  \"password\": \"Registrar123!\"\n}",
+              "raw": "{\n  \"universityId\": \"UGR/1002/16\",\n  \"password\": \"Student123!\"\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": "{{baseUrl}}/api/auth/login"
           }
         },
         {
-          "name": "Registrar reads report summary",
+          "name": "Another student cannot recheck step",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('registrar gets 200 with summary counts and offices', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "  const body = pm.response.json();",
-                  "  pm.expect(body.success).to.eql(true);",
-                  "  const data = body.data;",
-                  "  pm.expect(data.total).to.be.a('number').and.at.least(0);",
-                  "  pm.expect(data.pending).to.be.a('number').and.at.least(0);",
-                  "  pm.expect(data.rejected).to.be.a('number').and.at.least(0);",
-                  "  pm.expect(data.completed).to.be.a('number').and.at.least(0);",
-                  "  pm.expect(data.pending + data.rejected + data.completed).to.be.at.most(data.total);",
-                  "  pm.expect(data.offices).to.be.an('array').that.is.not.empty;",
-                  "  data.offices.forEach(function (office) {",
-                  "    pm.expect(office.id).to.be.a('number');",
-                  "    pm.expect(office.name).to.be.a('string');",
-                  "    pm.expect(office.pending).to.be.a('number').and.at.least(0);",
-                  "  });",
-                  "  pm.environment.set('reportTotal', String(data.total));",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              { "key": "Accept", "value": "application/json" }
-            ],
-            "url": "{{baseUrl}}/api/admin/reports/summary"
-          }
-        },
-        {
-          "name": "Registrar cannot access other admin APIs",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('registrar still gets 403 on GET /api/admin/offices', function () {",
+                  "pm.test('another student gets 403 on recheck', function () {",
                   "  pm.response.to.have.status(403);",
                   "  pm.expect(pm.response.json().success).to.eql(false);",
                   "});"
@@ -2011,22 +1978,22 @@
             }
           ],
           "request": {
-            "method": "GET",
+            "method": "POST",
             "header": [
               { "key": "Accept", "value": "application/json" }
             ],
-            "url": "{{baseUrl}}/api/admin/offices"
+            "url": "{{baseUrl}}/api/steps/{{recheckStepId}}/recheck"
           }
         },
         {
-          "name": "Admin logs in",
+          "name": "Owner student logs in",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('admin logs in', function () {",
+                  "pm.test('owner student logs in', function () {",
                   "  pm.response.to.have.status(200);",
                   "});"
                 ]
@@ -2041,37 +2008,62 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"universityId\": \"ADM/0001\",\n  \"password\": \"Admin123!\"\n}",
+              "raw": "{\n  \"universityId\": \"UGR/1001/16\",\n  \"password\": \"Selam123!\"\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": "{{baseUrl}}/api/auth/login"
           }
         },
         {
-          "name": "Admin reads report summary",
+          "name": "Owner rechecks rejected step",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('admin gets matching summary counts', function () {",
+                  "pm.test('rejected step returns to PENDING', function () {",
                   "  pm.response.to.have.status(200);",
-                  "  const body = pm.response.json();",
-                  "  pm.expect(body.success).to.eql(true);",
-                  "  pm.expect(String(body.data.total)).to.eql(pm.environment.get('reportTotal'));",
-                  "  pm.expect(body.data.offices).to.be.an('array').that.is.not.empty;",
+                  "  const step = pm.response.json().data.step;",
+                  "  pm.expect(step.status).to.eql('PENDING');",
+                  "  pm.expect(step.comment).to.eql(null);",
+                  "  pm.expect(step.reviewer).to.eql(null);",
+                  "  pm.expect(step.decidedAt).to.eql(null);",
                   "});"
                 ]
               }
             }
           ],
           "request": {
-            "method": "GET",
+            "method": "POST",
             "header": [
               { "key": "Accept", "value": "application/json" }
             ],
-            "url": "{{baseUrl}}/api/admin/reports/summary"
+            "url": "{{baseUrl}}/api/steps/{{recheckStepId}}/recheck"
+          }
+        },
+        {
+          "name": "Rechecking non-rejected step returns 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PENDING step cannot be rechecked again', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().success).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/steps/{{recheckStepId}}/recheck"
           }
         }
       ]

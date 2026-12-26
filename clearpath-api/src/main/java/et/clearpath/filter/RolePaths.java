@@ -30,6 +30,9 @@ public final class RolePaths {
     if (isAdmin(clean)) {
       return ADMIN.equals(role);
     }
+    if (isStudentStepRecheck(verb, clean)) {
+      return STUDENT.equals(role);
+    }
     if (isOffice(clean)) {
       return isOfficeRole(role);
     }
@@ -61,6 +64,10 @@ public final class RolePaths {
 
   private static boolean isAdmin(String path) {
     return "/api/admin".equals(path) || path.startsWith("/api/admin/");
+  }
+
+  private static boolean isStudentStepRecheck(String verb, String path) {
+    return "POST".equals(verb) && path.matches("/api/steps/[^/]+/recheck");
   }
 
   private static boolean isOffice(String path) {
