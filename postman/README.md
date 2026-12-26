@@ -51,7 +51,7 @@ Open **Office Steps** and choose **Run folder**. Keep the request order. It veri
 
 ## Run the Step Ownership folder
 
-Open **Step Ownership** and choose **Run folder**. Keep the request order. It verifies that library staff get **403** when trying to approve or reject a pending dormitory step, confirms the dormitory step stays `PENDING`, confirms the same library staff can approve their own pending library step, and verifies a department head gets **403** on a dormitory step.
+Open **Step Ownership** and choose **Run folder**. Keep the request order. It verifies that library staff get **403** when trying to approve or reject a pending dormitory step, confirms the same library staff can approve their own pending library step, confirms the dormitory step stays `PENDING` with `reviewer`, `comment`, and `decidedAt` still `null`, and verifies a department head gets **403** approving or rejecting a dormitory step.
 
 ## Command line
 

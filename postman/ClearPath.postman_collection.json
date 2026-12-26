@@ -1952,10 +1952,9 @@
                   "  pm.response.to.have.status(200);",
                   "  const body = pm.response.json();",
                   "  pm.expect(body.success).to.eql(true);",
-                  "  if (body.data.length > 0) {",
-                  "    pm.expect(body.data[0].officeType).to.eql('LIBRARY');",
-                  "    pm.environment.set('ownLibraryStepId', body.data[0].id);",
-                  "  }",
+                  "  pm.expect(body.data).to.be.an('array').that.is.not.empty;",
+                  "  pm.expect(body.data[0].officeType).to.eql('LIBRARY');",
+                  "  pm.environment.set('ownLibraryStepId', body.data[0].id);",
                   "});"
                 ]
               }
@@ -2044,6 +2043,9 @@
                   "  const match = pm.response.json().data.find((row) => row.id === dormId);",
                   "  pm.expect(match).to.be.an('object');",
                   "  pm.expect(match.status).to.eql('PENDING');",
+                  "  pm.expect(match.reviewer).to.eql(null);",
+                  "  pm.expect(match.comment).to.eql(null);",
+                  "  pm.expect(match.decidedAt).to.eql(null);",
                   "});"
                 ]
               }
@@ -2114,6 +2116,36 @@
               "options": { "raw": { "language": "json" } }
             },
             "url": "{{baseUrl}}/api/steps/{{dormStepId}}/approve"
+          }
+        },
+        {
+          "name": "Department head cannot reject Dormitory step",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('department head gets 403 rejecting a dormitory step', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().success).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Not my department step\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/steps/{{dormStepId}}/reject"
           }
         }
       ]
