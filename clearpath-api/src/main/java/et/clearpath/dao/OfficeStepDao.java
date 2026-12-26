@@ -1,6 +1,7 @@
 package et.clearpath.dao;
 
 import et.clearpath.config.DbConfig;
+import et.clearpath.model.AuditLogEntry;
 import et.clearpath.model.ClearanceStep;
 import et.clearpath.model.OfficeStepItem;
 import et.clearpath.model.StepDecisionResult;
@@ -23,6 +24,16 @@ public class OfficeStepDao {
   static final int MAX_ROWS = 100;
 
   private static final DateTimeFormatter ISO = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
+
+  private final AuditLogDao auditLogDao;
+
+  public OfficeStepDao() {
+    this(new AuditLogDao());
+  }
+
+  OfficeStepDao(AuditLogDao auditLogDao) {
+    this.auditLogDao = auditLogDao;
+  }
 
   public List<OfficeStepItem> findForOffice(long officeId, String status) throws SQLException {
     return list(officeId, null, status);
@@ -72,32 +83,37 @@ public class OfficeStepDao {
       boolean previousAutoCommit = connection.getAutoCommit();
       connection.setAutoCommit(false);
       try {
-        StoredStep locked = lockStep(connection, stepId);
+        LockedStep locked = lockStep(connection, stepId);
         if (locked == null) {
           throw new StepNotFoundException();
         }
-        if (ownershipCheck == null || !ownershipCheck.allows(locked)) {
+        StoredStep step = locked.step();
+        if (ownershipCheck == null || !ownershipCheck.allows(step)) {
           throw new StepForbiddenException();
         }
-        if (!isActiveRequest(locked.requestStatus())) {
+        if (!isActiveRequest(step.requestStatus())) {
           throw new StepConflictException("This clearance request is no longer active.");
         }
-        if (!"PENDING".equals(locked.stepStatus())) {
+        if (!"PENDING".equals(step.stepStatus())) {
           throw new StepConflictException("This clearance step has already been decided.");
         }
 
-        updateStep(connection, stepId, locked.officeId(), reviewerId, decisionStatus, comment);
-        String requestStatus = locked.requestStatus();
+        updateStep(connection, stepId, step.officeId(), reviewerId, decisionStatus, comment);
+        AuditLogEntry auditEntry = "APPROVED".equals(decisionStatus)
+            ? AuditLogEntry.stepApproved(reviewerId, stepId, locked.officeName(), comment)
+            : AuditLogEntry.stepRejected(reviewerId, stepId, locked.officeName(), comment);
+        auditLogDao.record(connection, auditEntry);
+        String requestStatus = step.requestStatus();
         if ("APPROVED".equals(decisionStatus)
-            && allStepsApproved(connection, locked.requestId())
+            && allStepsApproved(connection, step.requestId())
             && ("SUBMITTED".equals(requestStatus) || "IN_PROGRESS".equals(requestStatus))) {
-          markReadyForRegistrar(connection, locked.requestId());
+          markReadyForRegistrar(connection, step.requestId());
           requestStatus = "READY_FOR_REGISTRAR";
         }
 
         ClearanceStep updated = readStep(connection, stepId);
         connection.commit();
-        return new StepDecisionResult(locked.requestId(), requestStatus, updated);
+        return new StepDecisionResult(step.requestId(), requestStatus, updated);
       } catch (SQLException | RuntimeException exception) {
         rollbackQuietly(connection);
         throw exception;
@@ -163,10 +179,11 @@ public class OfficeStepDao {
     return items;
   }
 
-  private StoredStep lockStep(Connection connection, long stepId) throws SQLException {
+  private LockedStep lockStep(Connection connection, long stepId) throws SQLException {
     String sql = """
-        SELECT s.id, s.request_id, s.office_id, o.type AS office_type, s.status AS step_status,
-               r.status AS request_status, u.department_id AS student_department_id
+        SELECT s.id, s.request_id, s.office_id, o.name AS office_name, o.type AS office_type,
+               s.status AS step_status, r.status AS request_status,
+               u.department_id AS student_department_id
         FROM clearance_steps s
         JOIN offices o ON o.id = s.office_id
         JOIN clearance_requests r ON r.id = s.request_id
@@ -181,7 +198,7 @@ public class OfficeStepDao {
         if (!rows.next()) {
           return null;
         }
-        return new StoredStep(
+        StoredStep step = new StoredStep(
             rows.getLong("id"),
             rows.getLong("request_id"),
             rows.getLong("office_id"),
@@ -189,6 +206,7 @@ public class OfficeStepDao {
             rows.getString("step_status"),
             rows.getString("request_status"),
             rows.getObject("student_department_id", Long.class));
+        return new LockedStep(step, rows.getString("office_name"));
       }
     }
   }
@@ -298,6 +316,9 @@ public class OfficeStepDao {
     } catch (SQLException ignored) {
       // The caller still sees the original failure.
     }
+  }
+
+  private record LockedStep(StoredStep step, String officeName) {
   }
 
   @FunctionalInterface

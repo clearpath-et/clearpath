@@ -1,6 +1,7 @@
 package et.clearpath.dao;
 
 import et.clearpath.config.DbConfig;
+import et.clearpath.model.AuditLogEntry;
 import et.clearpath.model.ClearanceStep;
 import et.clearpath.model.StepDecisionResult;
 
@@ -17,11 +18,20 @@ import java.time.format.DateTimeFormatter;
  */
 public class StepRecheckDao {
 
-  public static final String AUDIT_ACTION = "RECHECK_REQUESTED";
-  public static final String AUDIT_ENTITY_TYPE = "clearance_step";
+  public static final String AUDIT_ACTION = AuditLogEntry.ACTION_RECHECK_REQUESTED;
+  public static final String AUDIT_ENTITY_TYPE = AuditLogEntry.ENTITY_CLEARANCE_STEP;
 
-  private static final int MAX_DETAIL_LENGTH = 500;
   private static final DateTimeFormatter ISO = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
+
+  private final AuditLogDao auditLogDao;
+
+  public StepRecheckDao() {
+    this(new AuditLogDao());
+  }
+
+  StepRecheckDao(AuditLogDao auditLogDao) {
+    this.auditLogDao = auditLogDao;
+  }
 
   public StepDecisionResult requestRecheck(long stepId, long studentId) throws SQLException {
     try (Connection connection = DbConfig.getConnection()) {
@@ -43,7 +53,10 @@ public class StepRecheckDao {
         }
 
         resetStepToPending(connection, stepId);
-        insertAuditLog(connection, studentId, stepId, buildAuditDetail(locked));
+        auditLogDao.record(
+            connection,
+            AuditLogEntry.recheckRequested(
+                studentId, stepId, locked.officeName(), locked.previousComment()));
         ClearanceStep updated = readStep(connection, stepId);
 
         connection.commit();
@@ -99,22 +112,6 @@ public class StepRecheckDao {
     }
   }
 
-  private void insertAuditLog(
-      Connection connection, long actorId, long stepId, String detail) throws SQLException {
-    String sql = """
-        INSERT INTO audit_log (actor_id, action, entity_type, entity_id, detail)
-        VALUES (?, ?, ?, ?, ?)
-        """;
-    try (PreparedStatement statement = connection.prepareStatement(sql)) {
-      statement.setLong(1, actorId);
-      statement.setString(2, AUDIT_ACTION);
-      statement.setString(3, AUDIT_ENTITY_TYPE);
-      statement.setLong(4, stepId);
-      statement.setString(5, detail);
-      statement.executeUpdate();
-    }
-  }
-
   private ClearanceStep readStep(Connection connection, long stepId) throws SQLException {
     String sql = """
         SELECT s.id, s.office_id, o.name, o.type, s.status, s.comment, s.decided_at
@@ -139,14 +136,6 @@ public class StepRecheckDao {
             formatTime(rows.getTimestamp("decided_at")));
       }
     }
-  }
-
-  private static String buildAuditDetail(LockedStep step) {
-    String base = step.previousComment() == null || step.previousComment().isBlank()
-        ? "Student requested re-check for " + step.officeName() + "."
-        : "Student requested re-check for " + step.officeName()
-            + ". Previous reason: " + step.previousComment().trim();
-    return base.length() <= MAX_DETAIL_LENGTH ? base : base.substring(0, MAX_DETAIL_LENGTH);
   }
 
   private static boolean isActiveRequest(String status) {

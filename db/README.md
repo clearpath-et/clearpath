@@ -26,3 +26,16 @@ psql "$CLEARPATH_DB_URL" -f db/seed.sql
 ```
 
 The demo university IDs and passwords are in the project [README](../README.md). The SQL file stores only BCrypt hashes.
+
+## Audit log
+
+Every decision writes one row to `audit_log` inside the same database transaction as the status change, so a rolled-back decision also rolls back its audit row. Standard actions are `STEP_APPROVED`, `STEP_REJECTED`, `RECHECK_REQUESTED` (on `clearance_step`), and `REQUEST_FINALIZED` (on `clearance_request`).
+
+Check the latest rows after testing:
+
+```sql
+SELECT id, actor_id, action, entity_type, entity_id, detail, created_at
+FROM audit_log
+ORDER BY id DESC
+LIMIT 20;
+```
