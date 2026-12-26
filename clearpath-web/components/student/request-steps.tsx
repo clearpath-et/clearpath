@@ -1,3 +1,7 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { formatBothCalendars } from "@/lib/ethiopianDate";
 import {
   stepBadgeStatus,
@@ -5,6 +9,11 @@ import {
   stepStatusLabel,
   type ClearanceRequestView,
 } from "@/lib/request";
+import {
+  canRequestRecheck,
+  requestStepRecheck,
+  type RecheckedStep,
+} from "@/lib/step-recheck";
 
 const NODE: Record<"pending" | "approved" | "rejected", string> = {
   pending: "border-pending bg-pending/15 text-pending",
@@ -24,7 +33,36 @@ const LABEL: Record<"pending" | "approved" | "rejected", string> = {
   rejected: "text-rejected",
 };
 
-export function RequestSteps({ request }: { request: ClearanceRequestView }) {
+export function RequestSteps({
+  request,
+  onRechecked,
+}: {
+  request: ClearanceRequestView;
+  onRechecked?: (officeName: string, recheck: RecheckedStep) => void;
+}) {
+  const [pendingStepId, setPendingStepId] = useState<number | null>(null);
+  const [stepErrors, setStepErrors] = useState<Record<number, string>>({});
+
+  async function handleRecheck(stepId: number, officeName: string) {
+    if (pendingStepId !== null) return;
+    setPendingStepId(stepId);
+    setStepErrors((current) => {
+      const next = { ...current };
+      delete next[stepId];
+      return next;
+    });
+
+    const result = await requestStepRecheck(stepId);
+    setPendingStepId(null);
+
+    if (!result.ok) {
+      setStepErrors((current) => ({ ...current, [stepId]: result.message }));
+      return;
+    }
+
+    onRechecked?.(officeName, result.recheck);
+  }
+
   if (request.steps.length === 0) {
     return (
       <p className="text-sm leading-relaxed text-muted">
@@ -42,6 +80,10 @@ export function RequestSteps({ request }: { request: ClearanceRequestView }) {
         const decided = formatBothCalendars(step.decidedAt);
         const submitted = formatBothCalendars(request.submittedAt);
         const date = decided ?? (submitted ? `Submitted ${submitted}` : "Not decided yet");
+        const showRecheck =
+          Boolean(onRechecked) && canRequestRecheck(request.status, step.status);
+        const isSending = pendingStepId === step.id;
+        const stepError = stepErrors[step.id];
 
         return (
           <li key={step.id} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3">
@@ -62,14 +104,40 @@ export function RequestSteps({ request }: { request: ClearanceRequestView }) {
                 <p className="text-base font-semibold tracking-tight text-ink">{step.officeName}</p>
                 <p className={`text-sm font-medium ${LABEL[tone]}`}>{stepStatusLabel(step.status)}</p>
               </div>
-              <p
-                className={`mt-1 text-sm leading-relaxed ${
-                  tone === "rejected" ? "text-rejected" : "text-muted"
-                }`}
-              >
-                {comment}
-              </p>
-              <p className="mt-1 text-sm text-muted">{date}</p>
+
+              {tone === "rejected" ? (
+                <div className="mt-2.5 rounded-2xl border border-rejected/25 bg-rejected/5 px-4 py-3.5">
+                  <p className="text-xs font-semibold tracking-wide text-rejected uppercase">
+                    Why it was rejected
+                  </p>
+                  <p className="mt-1 text-sm font-medium leading-relaxed text-ink">{comment}</p>
+                  {showRecheck ? (
+                    <div className="mt-3 flex flex-col gap-2.5 border-t border-rejected/15 pt-3 sm:flex-row sm:items-center sm:justify-between">
+                      <p className="text-xs leading-relaxed text-muted">
+                        Resolved this issue? Send only {step.officeName} back for review.
+                      </p>
+                      <Button
+                        variant="secondary"
+                        disabled={pendingStepId !== null}
+                        onClick={() => void handleRecheck(step.id, step.officeName)}
+                        aria-label={`Request re-check for ${step.officeName}`}
+                        className="w-full shrink-0 border-rejected/30 text-rejected hover:bg-rejected hover:text-white focus-visible:outline-rejected sm:w-auto"
+                      >
+                        {isSending ? "Sending..." : "Request re-check"}
+                      </Button>
+                    </div>
+                  ) : null}
+                  {stepError ? (
+                    <p role="alert" className="mt-2 text-xs font-medium text-rejected">
+                      {stepError}
+                    </p>
+                  ) : null}
+                </div>
+              ) : (
+                <p className="mt-1 text-sm leading-relaxed text-muted">{comment}</p>
+              )}
+
+              <p className="mt-1.5 text-sm text-muted">{date}</p>
               {step.reviewerName ? (
                 <p className="mt-0.5 text-sm text-muted">Reviewed by {step.reviewerName}</p>
               ) : null}

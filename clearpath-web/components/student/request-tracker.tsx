@@ -6,18 +6,27 @@ import { ProgressTracker } from "@/components/student/progress-tracker";
 import { TrackerSkeleton } from "@/components/student/tracker-skeleton";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Toast } from "@/components/ui/toast";
 import {
   findCurrentRequest,
   loadMyRequests,
   loadRequest,
   type ClearanceRequestView,
 } from "@/lib/request";
+import { applyRecheckToRequest, type RecheckedStep } from "@/lib/step-recheck";
+
+type TrackerToast = {
+  id: number;
+  title: string;
+  message: string;
+};
 
 export function RequestTracker() {
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [requests, setRequests] = useState<ClearanceRequestView[]>([]);
   const [request, setRequest] = useState<ClearanceRequestView | null>(null);
+  const [toast, setToast] = useState<TrackerToast | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -58,6 +67,23 @@ export function RequestTracker() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => {
+      setToast((current) => (current?.id === toast.id ? null : current));
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  function handleRechecked(officeName: string, recheck: RecheckedStep) {
+    setRequest((current) => (current ? applyRecheckToRequest(current, recheck) : current));
+    setToast({
+      id: Date.now(),
+      title: `Sent back to ${officeName}`,
+      message: "This step is pending review again. Other offices were not changed.",
+    });
+  }
 
   if (loading) {
     return (
@@ -102,8 +128,24 @@ export function RequestTracker() {
   }
 
   return (
-    <Card>
-      <ProgressTracker request={request} otherRequests={requests} />
-    </Card>
+    <>
+      <Card>
+        <ProgressTracker
+          request={request}
+          otherRequests={requests}
+          onRechecked={handleRechecked}
+        />
+      </Card>
+      {toast ? (
+        <div className="fixed inset-x-4 bottom-4 z-40 sm:left-auto sm:right-6 sm:w-[24rem]">
+          <Toast
+            tone="success"
+            title={toast.title}
+            message={toast.message}
+            onDismiss={() => setToast(null)}
+          />
+        </div>
+      ) : null}
+    </>
   );
 }
