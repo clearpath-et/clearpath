@@ -24,6 +24,9 @@ public final class RolePaths {
     if (AuthPaths.isPublic(verb, clean) || isShared(verb, clean)) {
       return true;
     }
+    if (isReportSummary(verb, clean)) {
+      return ADMIN.equals(role) || REGISTRAR.equals(role);
+    }
     if (isAdmin(clean)) {
       return ADMIN.equals(role);
     }
@@ -50,6 +53,10 @@ public final class RolePaths {
       return true;
     }
     return "GET".equals(verb) && "/api/departments".equals(path);
+  }
+
+  private static boolean isReportSummary(String verb, String path) {
+    return "GET".equals(verb) && "/api/admin/reports/summary".equals(path);
   }
 
   private static boolean isAdmin(String path) {

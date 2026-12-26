@@ -1,8 +1,7 @@
 package et.clearpath.servlet;
 
-import et.clearpath.dao.ReportDao;
-import et.clearpath.model.ApiException;
-import et.clearpath.model.ReportSummary;
+import et.clearpath.service.ReportService;
+import et.clearpath.util.AuthCookie;
 import et.clearpath.util.JsonUtil;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -10,26 +9,18 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
-import java.sql.SQLException;
 
 /**
- * {@code GET /api/admin/reports/summary} for the admin report page.
+ * {@code GET /api/admin/reports/summary} for {@code ADMIN} and {@code REGISTRAR}.
  */
 @WebServlet(name = "ReportsServlet", urlPatterns = "/api/admin/reports/summary")
 public class ReportsServlet extends HttpServlet {
 
-  private final ReportDao reportDao = new ReportDao();
+  private final ReportService reportService = new ReportService();
 
   @Override
   protected void doGet(HttpServletRequest request, HttpServletResponse response)
       throws IOException {
-    try {
-      ReportSummary summary = reportDao.summary();
-      JsonUtil.writeOk(response, summary);
-    } catch (SQLException exception) {
-      throw new ApiException(
-          HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
-          "Could not load the report.");
-    }
+    JsonUtil.writeOk(response, reportService.summary(AuthCookie.read(request)));
   }
 }
