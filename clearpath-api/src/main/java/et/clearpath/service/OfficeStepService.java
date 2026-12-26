@@ -1,6 +1,7 @@
 package et.clearpath.service;
 
 import et.clearpath.dao.OfficeStepDao;
+import et.clearpath.filter.RolePaths;
 import et.clearpath.model.ApiException;
 import et.clearpath.model.CurrentUser;
 import et.clearpath.model.OfficeStepItem;
@@ -44,7 +45,7 @@ public class OfficeStepService {
     CurrentUser user = requireOfficeReviewer(token);
     String status = OfficeStepValidator.normalizeStatus(rawStatus);
     try {
-      if ("DEPARTMENT_HEAD".equals(user.getRole())) {
+      if (RolePaths.DEPARTMENT_HEAD.equals(user.getRole())) {
         return stepStore.findForDepartment(user.getDepartment().getId(), status);
       }
       return stepStore.findForOffice(user.getOffice().getId(), status);
