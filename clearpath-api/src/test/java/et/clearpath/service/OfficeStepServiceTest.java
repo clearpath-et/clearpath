@@ -170,6 +170,19 @@ class OfficeStepServiceTest {
   }
 
   @Test
+  void returns403BeforeConflictOnAlreadyDecidedOtherOfficeStep() {
+    FakeStore decidedDorm = new FakeStore(dormitoryStep(20L, "APPROVED", "COMPLETED"));
+    ApiException error = assertThrows(
+        ApiException.class,
+        () -> new OfficeStepService(token -> LIBRARY_STAFF, decidedDorm)
+            .approve("library-token", "20", null));
+
+    assertEquals(403, error.getStatus());
+    assertEquals(0, decidedDorm.decideCalls);
+    assertEquals("APPROVED", decidedDorm.stored.stepStatus());
+  }
+
+  @Test
   void ownershipChangeBeforeTransactionLockStillReturns403WithoutUpdatingRow() {
     FakeStore store = new FakeStore(libraryStep("PENDING", "IN_PROGRESS"));
     store.overrideOnLock = dormitoryStep(10L, "PENDING", "IN_PROGRESS");

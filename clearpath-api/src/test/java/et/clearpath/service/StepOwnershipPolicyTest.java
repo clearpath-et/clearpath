@@ -64,6 +64,27 @@ class StepOwnershipPolicyTest {
     assertEquals(403, regError.getStatus());
     assertFalse(StepOwnershipPolicy.canDecide(MISCONFIGURED_DEPT_STAFF, 4L, "DEPARTMENT", 1L));
     assertFalse(StepOwnershipPolicy.canDecide(MISCONFIGURED_REG_STAFF, 5L, "REGISTRAR", 1L));
+    assertFalse(StepOwnershipPolicy.canDecide(MISCONFIGURED_DEPT_STAFF, 4L, "LIBRARY", 1L));
+    assertFalse(StepOwnershipPolicy.canDecide(LIBRARY_STAFF, 1L, "DORMITORY", 1L));
+    assertFalse(StepOwnershipPolicy.canDecide(LIBRARY_STAFF, 1L, null, 1L));
+    assertFalse(StepOwnershipPolicy.canDecide(LIBRARY_STAFF, 1L, " ", 1L));
+  }
+
+  @Test
+  void rejectsNullOrBlankStaffOfficeType() {
+    CurrentUser nullTypeStaff =
+        new CurrentUser(17L, "Null Type", "OFFICE_STAFF", null,
+            new Office(1L, "Unknown", null));
+    CurrentUser blankTypeStaff =
+        new CurrentUser(18L, "Blank Type", "OFFICE_STAFF", null,
+            new Office(1L, "Blank", "   "));
+
+    assertEquals(403, assertThrows(
+        ApiException.class, () -> StepOwnershipPolicy.requireReviewer(nullTypeStaff)).getStatus());
+    assertEquals(403, assertThrows(
+        ApiException.class, () -> StepOwnershipPolicy.requireReviewer(blankTypeStaff)).getStatus());
+    assertFalse(StepOwnershipPolicy.canDecide(nullTypeStaff, 1L, null, 1L));
+    assertFalse(StepOwnershipPolicy.canDecide(blankTypeStaff, 1L, "   ", 1L));
   }
 
   @Test
