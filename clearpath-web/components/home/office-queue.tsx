@@ -2,16 +2,35 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { StepDecisionDialog } from "@/components/home/step-decision-dialog";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge, type RequestStatus } from "@/components/ui/status-badge";
+import { Toast } from "@/components/ui/toast";
 import { formatSubmittedAt, requestTypeLabel } from "@/lib/request";
 import {
   loadOfficeQueue,
   type OfficeQueueEntry,
   type QueueStatus,
 } from "@/lib/office-queue";
+import {
+  applyDecisionToQueue,
+  type StepDecisionMode,
+  type StepDecisionPayload,
+} from "@/lib/step-decision";
+
+type ActiveDecision = {
+  entry: OfficeQueueEntry;
+  mode: StepDecisionMode;
+};
+
+type QueueToast = {
+  id: number;
+  tone: "success" | "info" | "error";
+  title: string;
+  message: string;
+};
 
 export function OfficeQueue() {
   const { user } = useAuth();
@@ -21,6 +40,8 @@ export function OfficeQueue() {
   const [entries, setEntries] = useState<OfficeQueueEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [activeDecision, setActiveDecision] = useState<ActiveDecision | null>(null);
+  const [toast, setToast] = useState<QueueToast | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -40,6 +61,14 @@ export function OfficeQueue() {
     };
   }, [filters]);
 
+  useEffect(() => {
+    if (!toast || toast.tone === "error") return;
+    const timer = window.setTimeout(() => {
+      setToast((current) => (current?.id === toast.id ? null : current));
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLoading(true);
@@ -55,6 +84,43 @@ export function OfficeQueue() {
     setFilters({ search: "", status: "PENDING" });
   }
 
+  function openDecision(entry: OfficeQueueEntry, mode: StepDecisionMode) {
+    setActiveDecision({ entry, mode });
+  }
+
+  function handleDecided(
+    entry: OfficeQueueEntry,
+    mode: StepDecisionMode,
+    decision: StepDecisionPayload,
+  ) {
+    setEntries((current) => applyDecisionToQueue(current, filters.status, decision));
+    setActiveDecision(null);
+
+    if (mode === "approve") {
+      const ready = decision.requestStatus === "READY_FOR_REGISTRAR";
+      setToast({
+        id: Date.now(),
+        tone: "success",
+        title: `Approved ${entry.studentName}`,
+        message: ready
+          ? "All office steps are cleared. The request is now ready for the registrar."
+          : filters.status === "PENDING"
+            ? `${entry.officeName} step cleared and removed from your pending queue.`
+            : `${entry.officeName} step marked approved.`,
+      });
+    } else {
+      setToast({
+        id: Date.now(),
+        tone: "info",
+        title: `Rejected ${entry.studentName}`,
+        message:
+          filters.status === "PENDING"
+            ? "Your reason is saved and the step left your pending queue."
+            : "Your reason is saved and visible to the student.",
+      });
+    }
+  }
+
   const title = user?.role === "DEPARTMENT_HEAD"
     ? "Department queue"
     : `${user?.office?.name ?? "Office"} queue`;
@@ -68,7 +134,8 @@ export function OfficeQueue() {
         </p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">{title}</h1>
         <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
-          Search students by name or university ID, then filter the clearance steps by status.
+          Search students by name or university ID, filter by status, and approve or reject pending
+          steps directly from the queue.
         </p>
       </Card>
 
@@ -149,12 +216,12 @@ export function OfficeQueue() {
             <ul className="flex flex-col gap-3 md:hidden">
               {entries.map((entry) => (
                 <li key={entry.stepId}>
-                  <QueueCard entry={entry} />
+                  <QueueCard entry={entry} onDecide={openDecision} />
                 </li>
               ))}
             </ul>
             <div className="hidden overflow-x-auto md:block">
-              <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+              <table className="w-full min-w-[880px] border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-line text-xs uppercase tracking-wide text-muted">
                     <th className="pb-3 pr-4 font-medium">Student</th>
@@ -162,15 +229,19 @@ export function OfficeQueue() {
                     <th className="pb-3 pr-4 font-medium">Request</th>
                     <th className="pb-3 pr-4 font-medium">Office</th>
                     <th className="pb-3 pr-4 font-medium">Status</th>
-                    <th className="pb-3 font-medium">Submitted</th>
+                    <th className="pb-3 pr-4 font-medium">Submitted</th>
+                    <th className="pb-3 text-right font-medium">Action</th>
                   </tr>
                 </thead>
                 <tbody>
                   {entries.map((entry) => (
-                    <tr key={entry.stepId} className="border-b border-line last:border-0">
+                    <tr
+                      key={entry.stepId}
+                      className="border-b border-line transition-colors last:border-0 hover:bg-background/40"
+                    >
                       <td className="py-4 pr-4">
                         <p className="font-medium text-ink">{entry.studentName}</p>
-                        <p className="mt-1 text-xs text-muted">{entry.universityId}</p>
+                        <p className="mt-1 text-xs tabular-nums text-muted">{entry.universityId}</p>
                       </td>
                       <td className="py-4 pr-4 text-ink">{entry.departmentName ?? "—"}</td>
                       <td className="py-4 pr-4 text-ink">
@@ -180,7 +251,36 @@ export function OfficeQueue() {
                       <td className="py-4 pr-4">
                         <QueueStatusBadge status={entry.status} />
                       </td>
-                      <td className="py-4 text-muted">{formatSubmittedAt(entry.submittedAt) ?? "—"}</td>
+                      <td className="py-4 pr-4 text-muted">
+                        {formatSubmittedAt(entry.submittedAt) ?? "—"}
+                      </td>
+                      <td className="py-4 text-right">
+                        {entry.status === "PENDING" ? (
+                          <div className="inline-flex items-center justify-end gap-2">
+                            <DecisionChipButton
+                              tone="approve"
+                              onClick={() => openDecision(entry, "approve")}
+                              ariaLabel={`Approve ${entry.studentName}`}
+                            >
+                              Approve
+                            </DecisionChipButton>
+                            <DecisionChipButton
+                              tone="reject"
+                              onClick={() => openDecision(entry, "reject")}
+                              ariaLabel={`Reject ${entry.studentName}`}
+                            >
+                              Reject
+                            </DecisionChipButton>
+                          </div>
+                        ) : (
+                          <p
+                            className="ml-auto max-w-[14rem] truncate text-xs text-muted"
+                            title={entry.comment ?? undefined}
+                          >
+                            {entry.comment ?? "No note recorded"}
+                          </p>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -189,17 +289,42 @@ export function OfficeQueue() {
           </>
         )}
       </Card>
+
+      <StepDecisionDialog
+        key={activeDecision ? `${activeDecision.entry.stepId}-${activeDecision.mode}` : "closed"}
+        entry={activeDecision?.entry ?? null}
+        initialMode={activeDecision?.mode ?? "approve"}
+        onClose={() => setActiveDecision(null)}
+        onDecided={handleDecided}
+      />
+
+      {toast ? (
+        <div className="fixed inset-x-4 bottom-4 z-40 sm:left-auto sm:right-6 sm:w-[24rem]">
+          <Toast
+            tone={toast.tone}
+            title={toast.title}
+            message={toast.message}
+            onDismiss={() => setToast(null)}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }
 
-function QueueCard({ entry }: { entry: OfficeQueueEntry }) {
+function QueueCard({
+  entry,
+  onDecide,
+}: {
+  entry: OfficeQueueEntry;
+  onDecide: (entry: OfficeQueueEntry, mode: StepDecisionMode) => void;
+}) {
   return (
-    <article className="rounded-2xl border border-line px-4 py-4">
+    <article className="rounded-2xl border border-line bg-surface px-4 py-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-medium text-ink">{entry.studentName}</p>
-          <p className="mt-1 break-all text-sm text-muted">{entry.universityId}</p>
+          <p className="mt-1 break-all text-sm tabular-nums text-muted">{entry.universityId}</p>
         </div>
         <QueueStatusBadge status={entry.status} />
       </div>
@@ -223,7 +348,60 @@ function QueueCard({ entry }: { entry: OfficeQueueEntry }) {
           <dd className="mt-0.5 font-medium text-ink">{formatSubmittedAt(entry.submittedAt) ?? "—"}</dd>
         </div>
       </dl>
+      {entry.status === "PENDING" ? (
+        <div className="mt-4 grid grid-cols-2 gap-2 border-t border-line pt-3">
+          <DecisionChipButton
+            tone="approve"
+            className="w-full"
+            onClick={() => onDecide(entry, "approve")}
+            ariaLabel={`Approve ${entry.studentName}`}
+          >
+            Approve
+          </DecisionChipButton>
+          <DecisionChipButton
+            tone="reject"
+            className="w-full"
+            onClick={() => onDecide(entry, "reject")}
+            ariaLabel={`Reject ${entry.studentName}`}
+          >
+            Reject
+          </DecisionChipButton>
+        </div>
+      ) : entry.comment ? (
+        <p className="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-muted">
+          Note: {entry.comment}
+        </p>
+      ) : null}
     </article>
+  );
+}
+
+function DecisionChipButton({
+  tone,
+  onClick,
+  ariaLabel,
+  className = "",
+  children,
+}: {
+  tone: StepDecisionMode;
+  onClick: () => void;
+  ariaLabel: string;
+  className?: string;
+  children: string;
+}) {
+  const toneClass =
+    tone === "approve"
+      ? "border-approved/30 bg-approved/8 text-approved hover:bg-approved hover:text-white focus-visible:outline-approved"
+      : "border-rejected/30 bg-rejected/8 text-rejected hover:bg-rejected hover:text-white focus-visible:outline-rejected";
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={ariaLabel}
+      className={`inline-flex min-h-11 items-center justify-center rounded-full border px-4 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 ${toneClass} ${className}`}
+    >
+      {children}
+    </button>
   );
 }
 
