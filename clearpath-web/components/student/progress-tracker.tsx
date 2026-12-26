@@ -8,13 +8,16 @@ import {
   trackerHeadline,
   type ClearanceRequestView,
 } from "@/lib/request";
+import type { RecheckedStep } from "@/lib/step-recheck";
 
 export function ProgressTracker({
   request,
   otherRequests = [],
+  onRechecked,
 }: {
   request: ClearanceRequestView;
   otherRequests?: ClearanceRequestView[];
+  onRechecked?: (officeName: string, recheck: RecheckedStep) => void;
 }) {
   const submitted = formatBothCalendars(request.submittedAt);
   const others = otherRequests.filter((item) => item.id !== request.id);
@@ -33,7 +36,7 @@ export function ProgressTracker({
         <p className="mt-1 text-sm text-muted">{formatRequestStatus(request.status)}</p>
       </header>
 
-      <RequestSteps request={request} />
+      <RequestSteps request={request} onRechecked={onRechecked} />
 
       {others.length > 0 ? (
         <div className="border-t border-line pt-4">
