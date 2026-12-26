@@ -76,6 +76,29 @@ class OfficeQueueServiceTest {
     assertEquals(400, longSearch.getStatus());
   }
 
+  @Test
+  void rejectsMisconfiguredStaffAndDepartmentHeadAssignments() {
+    CurrentUser deptTypeStaff = new CurrentUser(12L, "Wrong Role", "OFFICE_STAFF", null,
+        new Office(4L, "Department", "DEPARTMENT"));
+    CurrentUser registrarTypeStaff = new CurrentUser(13L, "Wrong Role", "OFFICE_STAFF", null,
+        new Office(5L, "Registrar", "REGISTRAR"));
+    CurrentUser headNoOffice = new CurrentUser(14L, "No Office", "DEPARTMENT_HEAD",
+        new Department(1L, "Computer Science", "CS"), null);
+
+    assertEquals(403, assertThrows(
+        ApiException.class,
+        () -> new OfficeQueueService(token -> deptTypeStaff, new FakeStore())
+            .list("staff-token", "", "PENDING")).getStatus());
+    assertEquals(403, assertThrows(
+        ApiException.class,
+        () -> new OfficeQueueService(token -> registrarTypeStaff, new FakeStore())
+            .list("staff-token", "", "PENDING")).getStatus());
+    assertEquals(403, assertThrows(
+        ApiException.class,
+        () -> new OfficeQueueService(token -> headNoOffice, new FakeStore())
+            .list("head-token", "", "PENDING")).getStatus());
+  }
+
   private static final class FakeStore implements OfficeQueueService.QueueStore {
     private long officeId = -1L;
     private long departmentId = -1L;
