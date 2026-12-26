@@ -1,6 +1,7 @@
 package et.clearpath.dao;
 
 import et.clearpath.config.DbConfig;
+import et.clearpath.model.AuditLogEntry;
 import et.clearpath.model.ClearanceStep;
 import et.clearpath.model.OfficeStepItem;
 import et.clearpath.model.StepDecisionResult;
@@ -23,6 +24,16 @@ public class OfficeStepDao {
   static final int MAX_ROWS = 100;
 
   private static final DateTimeFormatter ISO = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
+
+  private final AuditLogDao auditLogDao;
+
+  public OfficeStepDao() {
+    this(new AuditLogDao());
+  }
+
+  OfficeStepDao(AuditLogDao auditLogDao) {
+    this.auditLogDao = auditLogDao;
+  }
 
   public List<OfficeStepItem> findForOffice(long officeId, String status) throws SQLException {
     return list(officeId, null, status);
@@ -80,6 +91,10 @@ public class OfficeStepDao {
         }
 
         updateStep(connection, stepId, reviewerId, decisionStatus, comment);
+        AuditLogEntry auditEntry = "APPROVED".equals(decisionStatus)
+            ? AuditLogEntry.stepApproved(reviewerId, stepId, locked.officeName(), comment)
+            : AuditLogEntry.stepRejected(reviewerId, stepId, locked.officeName(), comment);
+        auditLogDao.record(connection, auditEntry);
         String requestStatus = locked.requestStatus();
         if ("APPROVED".equals(decisionStatus)
             && allStepsApproved(connection, locked.requestId())
@@ -158,11 +173,13 @@ public class OfficeStepDao {
 
   private LockedStep lockStep(Connection connection, long stepId) throws SQLException {
     String sql = """
-        SELECT s.request_id, s.status AS step_status, r.status AS request_status
+        SELECT s.request_id, o.name AS office_name, s.status AS step_status,
+               r.status AS request_status
         FROM clearance_steps s
+        JOIN offices o ON o.id = s.office_id
         JOIN clearance_requests r ON r.id = s.request_id
         WHERE s.id = ?
-        FOR UPDATE
+        FOR UPDATE OF s, r
         """;
     try (PreparedStatement statement = connection.prepareStatement(sql)) {
       statement.setLong(1, stepId);
@@ -172,6 +189,7 @@ public class OfficeStepDao {
         }
         return new LockedStep(
             rows.getLong("request_id"),
+            rows.getString("office_name"),
             rows.getString("step_status"),
             rows.getString("request_status"));
       }
@@ -279,7 +297,8 @@ public class OfficeStepDao {
     }
   }
 
-  private record LockedStep(long requestId, String stepStatus, String requestStatus) {
+  private record LockedStep(
+      long requestId, String officeName, String stepStatus, String requestStatus) {
   }
 
   public record StoredStep(
