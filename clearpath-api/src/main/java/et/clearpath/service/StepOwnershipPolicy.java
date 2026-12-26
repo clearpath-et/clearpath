@@ -1,12 +1,17 @@
 package et.clearpath.service;
 
+import et.clearpath.filter.RolePaths;
 import et.clearpath.model.ApiException;
 import et.clearpath.model.CurrentUser;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Enforces office and department ownership for clearance step decisions.
- * This check runs in the service next to {@code RoleFilter}, and again inside the DB transaction.
+ * Enforces office and department ownership for clearance step access and decisions.
+ *
+ * <p>This policy sits next to {@code RoleFilter} (both are required): {@code RoleFilter} gates
+ * routes by role, while this policy verifies the signed-in reviewer owns the specific office
+ * (or, for {@code DEPARTMENT_HEAD}, the {@code DEPARTMENT} step for their own department).
+ * Decisions check it once up front and again inside the database transaction under row lock.
  */
 public final class StepOwnershipPolicy {
 
@@ -20,6 +25,9 @@ public final class StepOwnershipPolicy {
   public static final String STEP_FORBIDDEN =
       "You cannot access clearance steps for another office.";
 
+  private static final String OFFICE_TYPE_DEPARTMENT = "DEPARTMENT";
+  private static final String OFFICE_TYPE_REGISTRAR = "REGISTRAR";
+
   private StepOwnershipPolicy() {
   }
 
@@ -28,18 +36,17 @@ public final class StepOwnershipPolicy {
       throw new ApiException(HttpServletResponse.SC_UNAUTHORIZED, UNAUTHORIZED);
     }
     String role = user.getRole();
-    if ("OFFICE_STAFF".equals(role)) {
+    if (RolePaths.OFFICE_STAFF.equals(role)) {
       if (user.getOffice() == null) {
         throw forbidden(NO_OFFICE);
       }
-      String officeType = user.getOffice().getType();
-      if ("DEPARTMENT".equals(officeType) || "REGISTRAR".equals(officeType)) {
+      if (!isReviewableStaffOfficeType(user.getOffice().getType())) {
         throw forbidden(WRONG_OFFICE_TYPE);
       }
       return user;
     }
-    if ("DEPARTMENT_HEAD".equals(role)) {
-      if (user.getOffice() == null || !"DEPARTMENT".equals(user.getOffice().getType())) {
+    if (RolePaths.DEPARTMENT_HEAD.equals(role)) {
+      if (user.getOffice() == null || !OFFICE_TYPE_DEPARTMENT.equals(user.getOffice().getType())) {
         throw forbidden(NO_OFFICE);
       }
       if (user.getDepartment() == null) {
@@ -56,19 +63,19 @@ public final class StepOwnershipPolicy {
       return false;
     }
     String role = user.getRole();
-    if ("DEPARTMENT_HEAD".equals(role)) {
-      return "DEPARTMENT".equals(stepOfficeType)
-          && "DEPARTMENT".equals(user.getOffice().getType())
+    String userOfficeType = user.getOffice().getType();
+    if (RolePaths.DEPARTMENT_HEAD.equals(role)) {
+      return OFFICE_TYPE_DEPARTMENT.equals(stepOfficeType)
+          && OFFICE_TYPE_DEPARTMENT.equals(userOfficeType)
           && user.getOffice().getId() == stepOfficeId
           && user.getDepartment() != null
           && studentDepartmentId != null
           && user.getDepartment().getId() == studentDepartmentId;
     }
-    if ("OFFICE_STAFF".equals(role)) {
-      if ("DEPARTMENT".equals(stepOfficeType) || "REGISTRAR".equals(stepOfficeType)) {
-        return false;
-      }
-      return user.getOffice().getId() == stepOfficeId;
+    if (RolePaths.OFFICE_STAFF.equals(role)) {
+      return isReviewableStaffOfficeType(userOfficeType)
+          && userOfficeType.equals(stepOfficeType)
+          && user.getOffice().getId() == stepOfficeId;
     }
     return false;
   }
@@ -78,6 +85,13 @@ public final class StepOwnershipPolicy {
     if (!canDecide(user, stepOfficeId, stepOfficeType, studentDepartmentId)) {
       throw forbidden(STEP_FORBIDDEN);
     }
+  }
+
+  private static boolean isReviewableStaffOfficeType(String officeType) {
+    return officeType != null
+        && !officeType.isBlank()
+        && !OFFICE_TYPE_DEPARTMENT.equals(officeType)
+        && !OFFICE_TYPE_REGISTRAR.equals(officeType);
   }
 
   private static ApiException forbidden(String message) {
