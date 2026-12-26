@@ -133,7 +133,7 @@ Success answers are `{ "success": true, "data": ... }`. Failures are `{ "success
 
 `GET /api/departments` lists the seed departments. It needs a login cookie.
 
-`GET /api/admin/reports/summary` returns total, pending, rejected, and completed counts, plus pending requests per office. It is for admin. A student login returns 403.
+`GET /api/admin/reports/summary` returns `total`, `pending`, `rejected`, and `completed` request counts, plus `offices` with pending requests per office, from a single read-only database snapshot. It is for `ADMIN` and `REGISTRAR` (enforced by both `RoleFilter` and `ReportService`); students, office staff, and department heads return `403`, and missing sessions return `401`.
 
 `POST /api/requests` is for a signed-in student. The body is `type` (`semester-end`, `graduation`, or `withdrawal`) and `academicYear` (four digits, like `2026`). One call creates the request and four `PENDING` steps: Library, Dormitory, Cafeteria, and Department. The request is marked `SUBMITTED`, then `IN_PROGRESS`. Registrar is not a step yet. A second active request for the same student and academic year returns 409. If any insert fails, the whole transaction rolls back.
 
@@ -144,3 +144,5 @@ Success answers are `{ "success": true, "data": ... }`. Failures are `{ "success
 `GET /api/office/steps?status=PENDING` lists up to 100 steps for the signed-in `OFFICE_STAFF` office, or for the `DEPARTMENT` steps belonging to a `DEPARTMENT_HEAD`'s own department. `status` defaults to `PENDING` and accepts `PENDING`, `APPROVED`, `REJECTED`, or `ALL`.
 
 `POST /api/steps/{id}/approve` accepts an optional JSON `comment` (body may be omitted), sets the step to `APPROVED`, and records `reviewer_id`, `comment`, and `decided_at`. When every step on the request is `APPROVED`, the request moves to `READY_FOR_REGISTRAR`. `POST /api/steps/{id}/reject` requires a non-empty `reason` (or `comment`, max 500 chars) and returns `400` without modifying the step when missing or blank. Cross-office and cross-department calls return `403`, and already-decided steps or inactive requests return `409`. Each approve or reject also writes a `STEP_APPROVED` or `STEP_REJECTED` row to `audit_log` via `AuditLogDao` inside the same transaction so rollbacks never leave orphan audit rows.
+
+`POST /api/steps/{id}/recheck` lets the owning `STUDENT` return a single `REJECTED` step on an active request back to `PENDING` (clearing `reviewer_id`, `comment`, and `decided_at` and writing `RECHECK_REQUESTED` to `audit_log` via `AuditLogDao` in the same transaction) without resetting other offices. Another student or non-student role gets `403`, non-`REJECTED` steps or inactive requests return `409`, and missing sessions return `401`.

@@ -74,7 +74,11 @@ public class OfficeStepDao {
   }
 
   public StepDecisionResult decide(
-      long stepId, long reviewerId, String decisionStatus, String comment) throws SQLException {
+      long stepId,
+      long reviewerId,
+      String decisionStatus,
+      String comment,
+      OwnershipCheck ownershipCheck) throws SQLException {
     try (Connection connection = DbConfig.getConnection()) {
       boolean previousAutoCommit = connection.getAutoCommit();
       connection.setAutoCommit(false);
@@ -83,29 +87,33 @@ public class OfficeStepDao {
         if (locked == null) {
           throw new StepNotFoundException();
         }
-        if (!isActiveRequest(locked.requestStatus())) {
+        StoredStep step = locked.step();
+        if (ownershipCheck == null || !ownershipCheck.allows(step)) {
+          throw new StepForbiddenException();
+        }
+        if (!isActiveRequest(step.requestStatus())) {
           throw new StepConflictException("This clearance request is no longer active.");
         }
-        if (!"PENDING".equals(locked.stepStatus())) {
+        if (!"PENDING".equals(step.stepStatus())) {
           throw new StepConflictException("This clearance step has already been decided.");
         }
 
-        updateStep(connection, stepId, reviewerId, decisionStatus, comment);
+        updateStep(connection, stepId, step.officeId(), reviewerId, decisionStatus, comment);
         AuditLogEntry auditEntry = "APPROVED".equals(decisionStatus)
             ? AuditLogEntry.stepApproved(reviewerId, stepId, locked.officeName(), comment)
             : AuditLogEntry.stepRejected(reviewerId, stepId, locked.officeName(), comment);
         auditLogDao.record(connection, auditEntry);
-        String requestStatus = locked.requestStatus();
+        String requestStatus = step.requestStatus();
         if ("APPROVED".equals(decisionStatus)
-            && allStepsApproved(connection, locked.requestId())
+            && allStepsApproved(connection, step.requestId())
             && ("SUBMITTED".equals(requestStatus) || "IN_PROGRESS".equals(requestStatus))) {
-          markReadyForRegistrar(connection, locked.requestId());
+          markReadyForRegistrar(connection, step.requestId());
           requestStatus = "READY_FOR_REGISTRAR";
         }
 
         ClearanceStep updated = readStep(connection, stepId);
         connection.commit();
-        return new StepDecisionResult(locked.requestId(), requestStatus, updated);
+        return new StepDecisionResult(step.requestId(), requestStatus, updated);
       } catch (SQLException | RuntimeException exception) {
         rollbackQuietly(connection);
         throw exception;
@@ -173,13 +181,16 @@ public class OfficeStepDao {
 
   private LockedStep lockStep(Connection connection, long stepId) throws SQLException {
     String sql = """
-        SELECT s.request_id, o.name AS office_name, s.status AS step_status,
-               r.status AS request_status
+        SELECT s.id, s.request_id, s.office_id, o.name AS office_name, o.type AS office_type,
+               s.status AS step_status, r.status AS request_status,
+               u.department_id AS student_department_id
         FROM clearance_steps s
         JOIN offices o ON o.id = s.office_id
         JOIN clearance_requests r ON r.id = s.request_id
+        JOIN users u ON u.id = r.student_id
         WHERE s.id = ?
         FOR UPDATE OF s, r
+        FOR SHARE OF o, u
         """;
     try (PreparedStatement statement = connection.prepareStatement(sql)) {
       statement.setLong(1, stepId);
@@ -187,28 +198,38 @@ public class OfficeStepDao {
         if (!rows.next()) {
           return null;
         }
-        return new LockedStep(
+        StoredStep step = new StoredStep(
+            rows.getLong("id"),
             rows.getLong("request_id"),
-            rows.getString("office_name"),
+            rows.getLong("office_id"),
+            rows.getString("office_type"),
             rows.getString("step_status"),
-            rows.getString("request_status"));
+            rows.getString("request_status"),
+            rows.getObject("student_department_id", Long.class));
+        return new LockedStep(step, rows.getString("office_name"));
       }
     }
   }
 
   private void updateStep(
-      Connection connection, long stepId, long reviewerId, String decisionStatus, String comment)
+      Connection connection,
+      long stepId,
+      long officeId,
+      long reviewerId,
+      String decisionStatus,
+      String comment)
       throws SQLException {
     String sql = """
         UPDATE clearance_steps
         SET status = ?, reviewer_id = ?, comment = ?, decided_at = NOW()
-        WHERE id = ?
+        WHERE id = ? AND office_id = ? AND status = 'PENDING'
         """;
     try (PreparedStatement statement = connection.prepareStatement(sql)) {
       statement.setString(1, decisionStatus);
       statement.setLong(2, reviewerId);
       statement.setString(3, comment);
       statement.setLong(4, stepId);
+      statement.setLong(5, officeId);
       if (statement.executeUpdate() != 1) {
         throw new SQLException("The clearance step could not be updated.");
       }
@@ -297,8 +318,12 @@ public class OfficeStepDao {
     }
   }
 
-  private record LockedStep(
-      long requestId, String officeName, String stepStatus, String requestStatus) {
+  private record LockedStep(StoredStep step, String officeName) {
+  }
+
+  @FunctionalInterface
+  public interface OwnershipCheck {
+    boolean allows(StoredStep step);
   }
 
   public record StoredStep(
@@ -314,6 +339,12 @@ public class OfficeStepDao {
   public static final class StepNotFoundException extends SQLException {
     public StepNotFoundException() {
       super("That clearance step was not found.");
+    }
+  }
+
+  public static final class StepForbiddenException extends SQLException {
+    public StepForbiddenException() {
+      super("You cannot access clearance steps for another office.");
     }
   }
 

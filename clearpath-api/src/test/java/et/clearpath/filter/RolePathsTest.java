@@ -32,6 +32,13 @@ class RolePathsTest {
     assertTrue(RolePaths.allows("STUDENT", "POST", "/api/requests"));
     assertTrue(RolePaths.allows("STUDENT", "GET", "/api/requests/mine"));
     assertTrue(RolePaths.allows("STUDENT", "GET", "/api/requests/12"));
+    assertTrue(RolePaths.allows("STUDENT", "POST", "/api/steps/4/recheck"));
+    assertFalse(RolePaths.allows("STUDENT", "GET", "/api/steps/4/recheck"));
+    assertFalse(RolePaths.allows("STUDENT", "POST", "/api/steps/4/reject"));
+    assertFalse(RolePaths.allows("OFFICE_STAFF", "POST", "/api/steps/4/recheck"));
+    assertFalse(RolePaths.allows("DEPARTMENT_HEAD", "POST", "/api/steps/4/recheck"));
+    assertFalse(RolePaths.allows("REGISTRAR", "POST", "/api/steps/4/recheck"));
+    assertFalse(RolePaths.allows("ADMIN", "POST", "/api/steps/4/recheck"));
     assertTrue(RolePaths.allows("OFFICE_STAFF", "GET", "/api/requests/12"));
     assertTrue(RolePaths.allows("DEPARTMENT_HEAD", "GET", "/api/requests/12"));
     assertTrue(RolePaths.allows("REGISTRAR", "GET", "/api/requests/12"));
@@ -55,8 +62,13 @@ class RolePathsTest {
   void registrarReachesFinalApprovalApis() {
     assertTrue(RolePaths.allows("REGISTRAR", "GET", "/api/registrar/requests"));
     assertTrue(RolePaths.allows("REGISTRAR", "POST", "/api/requests/12/finalize"));
+    assertTrue(RolePaths.allows("REGISTRAR", "GET", "/api/admin/reports/summary"));
+    assertFalse(RolePaths.allows("REGISTRAR", "POST", "/api/admin/reports/summary"));
+    assertFalse(RolePaths.allows("REGISTRAR", "GET", "/api/admin/offices"));
     assertFalse(RolePaths.allows("REGISTRAR", "GET", "/api/offices"));
     assertFalse(RolePaths.allows("REGISTRAR", "GET", "/api/admin/users"));
+    assertFalse(RolePaths.allows("OFFICE_STAFF", "GET", "/api/admin/reports/summary"));
+    assertFalse(RolePaths.allows("DEPARTMENT_HEAD", "GET", "/api/admin/reports/summary"));
     assertFalse(RolePaths.allows("STUDENT", "POST", "/api/requests/12/finalize"));
   }
 

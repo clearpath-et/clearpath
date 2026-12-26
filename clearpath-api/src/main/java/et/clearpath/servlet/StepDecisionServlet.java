@@ -3,6 +3,7 @@ package et.clearpath.servlet;
 import et.clearpath.model.ApiException;
 import et.clearpath.model.StepDecisionRequest;
 import et.clearpath.service.OfficeStepService;
+import et.clearpath.service.StepRecheckService;
 import et.clearpath.util.AuthCookie;
 import et.clearpath.util.JsonUtil;
 import jakarta.servlet.annotation.WebServlet;
@@ -13,12 +14,13 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
 /**
- * {@code POST /api/steps/{id}/approve} and {@code POST /api/steps/{id}/reject}.
+ * {@code POST /api/steps/{id}/approve}, {@code reject}, and {@code recheck}.
  */
 @WebServlet(name = "StepDecisionServlet", urlPatterns = "/api/steps/*")
 public class StepDecisionServlet extends HttpServlet {
 
   private final OfficeStepService stepService = new OfficeStepService();
+  private final StepRecheckService recheckService = new StepRecheckService();
 
   @Override
   protected void doPost(HttpServletRequest request, HttpServletResponse response)
@@ -32,8 +34,13 @@ public class StepDecisionServlet extends HttpServlet {
     String idText = parts[0];
     String action = parts[1];
     String token = AuthCookie.read(request);
-    StepDecisionRequest body = JsonUtil.readOptional(request, StepDecisionRequest.class);
 
+    if ("recheck".equals(action)) {
+      JsonUtil.writeOk(response, recheckService.requestRecheck(token, idText));
+      return;
+    }
+
+    StepDecisionRequest body = JsonUtil.readOptional(request, StepDecisionRequest.class);
     if ("approve".equals(action)) {
       JsonUtil.writeOk(response, stepService.approve(token, idText, body));
       return;
