@@ -1,6 +1,7 @@
 package et.clearpath.service;
 
 import et.clearpath.dao.OfficeQueueDao;
+import et.clearpath.filter.RolePaths;
 import et.clearpath.model.ApiException;
 import et.clearpath.model.CurrentUser;
 import et.clearpath.model.OfficeQueueEntry;
@@ -38,10 +39,7 @@ public class OfficeQueueService {
   }
 
   public List<OfficeQueueEntry> list(String token, String search, String status) {
-    CurrentUser user = sessionLookup.find(token);
-    if (user == null) {
-      throw new ApiException(HttpServletResponse.SC_UNAUTHORIZED, "Sign in to continue.");
-    }
+    CurrentUser user = StepOwnershipPolicy.requireReviewer(sessionLookup.find(token));
 
     String normalizedSearch = search == null ? "" : search.trim();
     if (normalizedSearch.length() > MAX_SEARCH_LENGTH) {
@@ -55,32 +53,17 @@ public class OfficeQueueService {
     }
 
     try {
-      if ("OFFICE_STAFF".equals(user.getRole())) {
-        if (user.getOffice() == null) {
-          throw forbidden();
-        }
-        return queueStore.findForOffice(
-            user.getOffice().getId(), normalizedSearch, normalizedStatus);
-      }
-      if ("DEPARTMENT_HEAD".equals(user.getRole())) {
-        if (user.getDepartment() == null) {
-          throw forbidden();
-        }
+      if (RolePaths.DEPARTMENT_HEAD.equals(user.getRole())) {
         return queueStore.findForDepartment(
             user.getDepartment().getId(), normalizedSearch, normalizedStatus);
       }
-      throw forbidden();
+      return queueStore.findForOffice(
+          user.getOffice().getId(), normalizedSearch, normalizedStatus);
     } catch (SQLException exception) {
       throw new ApiException(
           HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
           "Could not load your office queue. Try again.");
     }
-  }
-
-  private static ApiException forbidden() {
-    return new ApiException(
-        HttpServletResponse.SC_FORBIDDEN,
-        "Only office staff and department heads can view an office queue.");
   }
 
   @FunctionalInterface
