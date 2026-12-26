@@ -5,9 +5,9 @@ import { Button } from "@/components/ui/button";
 type ToastTone = "info" | "success" | "error";
 
 const TONE: Record<ToastTone, string> = {
-  info: "border-primary/20 bg-surface text-ink",
-  success: "border-approved/20 bg-surface text-ink",
-  error: "border-rejected/20 bg-surface text-ink",
+  info: "border-line border-l-primary bg-surface text-ink",
+  success: "border-line border-l-approved bg-surface text-ink",
+  error: "border-line border-l-rejected bg-surface text-ink",
 };
 
 export function Toast({
@@ -24,13 +24,18 @@ export function Toast({
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={`flex items-start justify-between gap-3 rounded-2xl border px-4 py-3 shadow-sm ${TONE[tone]}`}
+      className={`flex items-start justify-between gap-3 rounded-2xl border border-l-4 px-4 py-3.5 shadow-lg motion-safe:animate-[cp-toast-in_180ms_ease-out] ${TONE[tone]}`}
     >
-      <div>
-        <p className="text-sm font-semibold">{title}</p>
-        <p className="mt-1 text-sm text-muted">{message}</p>
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-ink">{title}</p>
+        <p className="mt-0.5 text-sm leading-snug text-muted">{message}</p>
       </div>
-      <Button variant="secondary" onClick={onDismiss} aria-label="Dismiss message">
+      <Button
+        variant="secondary"
+        onClick={onDismiss}
+        aria-label="Dismiss message"
+        className="shrink-0 px-3.5 text-xs"
+      >
         Dismiss
       </Button>
     </div>

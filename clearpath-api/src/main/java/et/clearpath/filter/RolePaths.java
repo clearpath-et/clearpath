@@ -24,8 +24,14 @@ public final class RolePaths {
     if (AuthPaths.isPublic(verb, clean) || isShared(verb, clean)) {
       return true;
     }
+    if (isReportSummary(verb, clean)) {
+      return ADMIN.equals(role) || REGISTRAR.equals(role);
+    }
     if (isAdmin(clean)) {
       return ADMIN.equals(role);
+    }
+    if (isStudentStepRecheck(verb, clean)) {
+      return STUDENT.equals(role);
     }
     if (isOffice(clean)) {
       return isOfficeRole(role);
@@ -52,8 +58,16 @@ public final class RolePaths {
     return "GET".equals(verb) && "/api/departments".equals(path);
   }
 
+  private static boolean isReportSummary(String verb, String path) {
+    return "GET".equals(verb) && "/api/admin/reports/summary".equals(path);
+  }
+
   private static boolean isAdmin(String path) {
     return "/api/admin".equals(path) || path.startsWith("/api/admin/");
+  }
+
+  private static boolean isStudentStepRecheck(String verb, String path) {
+    return "POST".equals(verb) && path.matches("/api/steps/[^/]+/recheck");
   }
 
   private static boolean isOffice(String path) {

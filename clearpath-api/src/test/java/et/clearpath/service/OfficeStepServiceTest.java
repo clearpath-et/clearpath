@@ -119,6 +119,31 @@ class OfficeStepServiceTest {
   }
 
   @Test
+  void libraryStaffGets403OnDormitoryStepAndCanStillApproveLibraryStep() {
+    FakeStore dormStore = new FakeStore(dormitoryStep(20L, "PENDING", "IN_PROGRESS"));
+    OfficeStepService service = new OfficeStepService(token -> LIBRARY_STAFF, dormStore);
+
+    ApiException approveError = assertThrows(
+        ApiException.class,
+        () -> service.approve("library-token", "20", null));
+    ApiException rejectError = assertThrows(
+        ApiException.class,
+        () -> service.reject("library-token", "20", body("{\"reason\":\"Not my office\"}")));
+
+    assertEquals(403, approveError.getStatus());
+    assertEquals(403, rejectError.getStatus());
+    assertEquals(0, dormStore.decideCalls);
+    assertEquals("PENDING", dormStore.stored.stepStatus());
+
+    FakeStore libraryStore = new FakeStore(libraryStep("PENDING", "IN_PROGRESS"));
+    StepDecisionResult approved = new OfficeStepService(token -> LIBRARY_STAFF, libraryStore)
+        .approve("library-token", "10", body("{\"comment\":\"Cleared\"}"));
+
+    assertEquals("APPROVED", approved.getStep().getStatus());
+    assertEquals(1, libraryStore.decideCalls);
+  }
+
+  @Test
   void blocksCrossOfficeAndCrossDepartmentDecisions() {
     FakeStore libStore = new FakeStore(libraryStep("PENDING", "IN_PROGRESS"));
     ApiException wrongOffice = assertThrows(
@@ -128,6 +153,13 @@ class OfficeStepServiceTest {
     assertEquals(403, wrongOffice.getStatus());
     assertEquals(0, libStore.decideCalls);
 
+    ApiException headOnLibrary = assertThrows(
+        ApiException.class,
+        () -> new OfficeStepService(token -> CS_HEAD, libStore)
+            .approve("cs-head-token", "10", null));
+    assertEquals(403, headOnLibrary.getStatus());
+    assertEquals(0, libStore.decideCalls);
+
     FakeStore deptStore = new FakeStore(departmentStep("PENDING", "IN_PROGRESS", 1L));
     ApiException wrongDept = assertThrows(
         ApiException.class,
@@ -135,6 +167,34 @@ class OfficeStepServiceTest {
             .reject("is-head-token", "10", body("{\"reason\":\"Missing lab form\"}")));
     assertEquals(403, wrongDept.getStatus());
     assertEquals(0, deptStore.decideCalls);
+  }
+
+  @Test
+  void returns403BeforeConflictOnAlreadyDecidedOtherOfficeStep() {
+    FakeStore decidedDorm = new FakeStore(dormitoryStep(20L, "APPROVED", "COMPLETED"));
+    ApiException error = assertThrows(
+        ApiException.class,
+        () -> new OfficeStepService(token -> LIBRARY_STAFF, decidedDorm)
+            .approve("library-token", "20", null));
+
+    assertEquals(403, error.getStatus());
+    assertEquals(0, decidedDorm.decideCalls);
+    assertEquals("APPROVED", decidedDorm.stored.stepStatus());
+  }
+
+  @Test
+  void ownershipChangeBeforeTransactionLockStillReturns403WithoutUpdatingRow() {
+    FakeStore store = new FakeStore(libraryStep("PENDING", "IN_PROGRESS"));
+    store.overrideOnLock = dormitoryStep(10L, "PENDING", "IN_PROGRESS");
+
+    ApiException error = assertThrows(
+        ApiException.class,
+        () -> new OfficeStepService(token -> LIBRARY_STAFF, store)
+            .approve("library-token", "10", null));
+
+    assertEquals(403, error.getStatus());
+    assertEquals(0, store.decideCalls);
+    assertEquals("PENDING", store.stored.stepStatus());
   }
 
   @Test
@@ -176,6 +236,11 @@ class OfficeStepServiceTest {
     return new OfficeStepDao.StoredStep(10L, 1L, 1L, "LIBRARY", stepStatus, requestStatus, 1L);
   }
 
+  private static OfficeStepDao.StoredStep dormitoryStep(
+      long stepId, String stepStatus, String requestStatus) {
+    return new OfficeStepDao.StoredStep(stepId, 1L, 2L, "DORMITORY", stepStatus, requestStatus, 1L);
+  }
+
   private static OfficeStepDao.StoredStep departmentStep(
       String stepStatus, String requestStatus, long departmentId) {
     return new OfficeStepDao.StoredStep(
@@ -188,6 +253,7 @@ class OfficeStepServiceTest {
 
   private static final class FakeStore implements OfficeStepService.StepStore {
     private OfficeStepDao.StoredStep stored;
+    private OfficeStepDao.StoredStep overrideOnLock;
     private long listedOfficeId = -1L;
     private long listedDepartmentId = -1L;
     private String listedStatus;
@@ -219,7 +285,18 @@ class OfficeStepServiceTest {
 
     @Override
     public StepDecisionResult decide(
-        long stepId, long reviewerId, String decisionStatus, String comment) {
+        long stepId,
+        long reviewerId,
+        String decisionStatus,
+        String comment,
+        OfficeStepDao.OwnershipCheck ownershipCheck) throws SQLException {
+      OfficeStepDao.StoredStep locked = overrideOnLock != null ? overrideOnLock : stored;
+      if (locked == null) {
+        throw new OfficeStepDao.StepNotFoundException();
+      }
+      if (ownershipCheck == null || !ownershipCheck.allows(locked)) {
+        throw new OfficeStepDao.StepForbiddenException();
+      }
       decideCalls++;
       stored = new OfficeStepDao.StoredStep(
           stored.id(),

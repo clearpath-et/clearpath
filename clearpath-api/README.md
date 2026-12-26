@@ -133,7 +133,7 @@ Success answers are `{ "success": true, "data": ... }`. Failures are `{ "success
 
 `GET /api/departments` lists the seed departments. It needs a login cookie.
 
-`GET /api/admin/reports/summary` returns total, pending, rejected, and completed counts, plus pending requests per office. It is for admin. A student login returns 403.
+`GET /api/admin/reports/summary` returns `total`, `pending`, `rejected`, and `completed` request counts, plus `offices` with pending requests per office, from a single read-only database snapshot. It is for `ADMIN` and `REGISTRAR` (enforced by both `RoleFilter` and `ReportService`); students, office staff, and department heads return `403`, and missing sessions return `401`.
 
 `POST /api/requests` is for a signed-in student. The body is `type` (`semester-end`, `graduation`, or `withdrawal`) and `academicYear` (four digits, like `2026`). One call creates the request and four `PENDING` steps: Library, Dormitory, Cafeteria, and Department. The request is marked `SUBMITTED`, then `IN_PROGRESS`. Registrar is not a step yet. A second active request for the same student and academic year returns 409. If any insert fails, the whole transaction rolls back.
 
