@@ -7,6 +7,7 @@ import et.clearpath.model.ReportSummary;
 import org.junit.jupiter.api.Test;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -95,5 +96,27 @@ class ReportServiceTest {
 
     assertEquals(500, error.getStatus());
     assertEquals(ReportService.LOAD_ERROR, error.getMessage());
+  }
+
+  @Test
+  void mapsMissingSummaryTo500() {
+    ReportService service = new ReportService(token -> ADMIN, () -> null);
+
+    ApiException error = assertThrows(ApiException.class, () -> service.summary("admin-token"));
+
+    assertEquals(500, error.getStatus());
+    assertEquals(ReportService.LOAD_ERROR, error.getMessage());
+  }
+
+  @Test
+  void keepsOfficeCountsReadOnly() {
+    List<OfficePending> offices = new ArrayList<>(List.of(new OfficePending(1L, "Library", 2)));
+    ReportSummary summary = new ReportSummary(2, 2, 0, 0, offices);
+
+    offices.clear();
+
+    assertEquals(1, summary.getOffices().size());
+    assertThrows(UnsupportedOperationException.class, () -> summary.getOffices().clear());
+    assertEquals(List.of(), new ReportSummary(0, 0, 0, 0, null).getOffices());
   }
 }
