@@ -27,6 +27,14 @@ psql "$CLEARPATH_DB_URL" -f db/seed.sql
 
 The demo university IDs and passwords are in the project [README](../README.md). The SQL file stores only BCrypt hashes.
 
+## Report counts
+
+`report-check.sql` holds plain SQL counts for `GET /api/admin/reports/summary`. Run it and compare each result with the API response:
+
+```bash
+psql "$CLEARPATH_DB_URL" -f db/report-check.sql
+```
+
 ## Audit log
 
 Every decision writes one row to `audit_log` inside the same database transaction as the status change, so a rolled-back decision also rolls back its audit row. Standard actions are `STEP_APPROVED`, `STEP_REJECTED`, `RECHECK_REQUESTED` (on `clearance_step`), and `REQUEST_FINALIZED` (on `clearance_request`).
