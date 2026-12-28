@@ -38,12 +38,15 @@ public class ReportService {
     if (user == null) {
       throw new ApiException(HttpServletResponse.SC_UNAUTHORIZED, UNAUTHORIZED);
     }
-    String role = user.getRole();
-    if (!RolePaths.ADMIN.equals(role) && !RolePaths.REGISTRAR.equals(role)) {
+    if (!RolePaths.canViewReports(user.getRole())) {
       throw new ApiException(HttpServletResponse.SC_FORBIDDEN, FORBIDDEN);
     }
     try {
-      return summaryStore.summary();
+      ReportSummary summary = summaryStore.summary();
+      if (summary == null) {
+        throw new ApiException(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, LOAD_ERROR);
+      }
+      return summary;
     } catch (SQLException exception) {
       throw new ApiException(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, LOAD_ERROR);
     }

@@ -4,6 +4,10 @@ import java.util.List;
 
 /**
  * Payload for {@code GET /api/admin/reports/summary}.
+ *
+ * <p>{@code total} counts every submitted request. {@code pending}, {@code rejected}, and
+ * {@code completed} split those requests by state. Cancelled requests count only in
+ * {@code total}. {@code offices} lists how many requests wait at each office.
  */
 public final class ReportSummary {
 
@@ -23,7 +27,7 @@ public final class ReportSummary {
     this.pending = pending;
     this.rejected = rejected;
     this.completed = completed;
-    this.offices = offices;
+    this.offices = offices == null ? List.of() : List.copyOf(offices);
   }
 
   public int getTotal() {
