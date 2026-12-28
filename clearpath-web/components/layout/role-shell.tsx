@@ -147,6 +147,8 @@ export function RoleShell({ children }: RoleShellProps) {
   );
 }
 
+const ROOT_HREFS = new Set(["/student", "/office", "/department", "/registrar", "/admin"]);
+
 function NavLink({
   href,
   label,
@@ -158,8 +160,9 @@ function NavLink({
   pathname: string;
   stacked?: boolean;
 }) {
-  const active =
-    href === "/student" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+  const active = ROOT_HREFS.has(href)
+    ? pathname === href
+    : pathname === href || pathname.startsWith(`${href}/`);
   return (
     <li>
       <Link

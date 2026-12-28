@@ -1,15 +1,13 @@
-import { RoleHome } from "@/components/home/role-home";
+import type { Metadata } from "next";
+import { RegistrarQueue } from "@/components/registrar/registrar-queue";
+
+export const metadata: Metadata = {
+  title: "Registrar queue — ClearPath",
+  description: "Review approved clearances and issue final registrar approval.",
+};
 
 export const instant = false;
 
 export default function RegistrarHomePage() {
-  return (
-    <RoleHome
-      eyebrow="Registrar"
-      title="Registrar home"
-      detail="This is the home page for final approval after every office has signed."
-      emptyTitle="Nothing ready yet"
-      emptyDetail="Requests that all four offices have approved will show here."
-    />
-  );
+  return <RegistrarQueue initialStatus="READY_FOR_REGISTRAR" />;
 }
