@@ -25,7 +25,7 @@ public final class RolePaths {
       return true;
     }
     if (isReportSummary(verb, clean)) {
-      return ADMIN.equals(role) || REGISTRAR.equals(role);
+      return canViewReports(role);
     }
     if (isAdmin(clean)) {
       return ADMIN.equals(role);
@@ -56,6 +56,11 @@ public final class RolePaths {
       return true;
     }
     return "GET".equals(verb) && "/api/departments".equals(path);
+  }
+
+  /** Only {@code ADMIN} and {@code REGISTRAR} may read the report summary. */
+  public static boolean canViewReports(String role) {
+    return ADMIN.equals(role) || REGISTRAR.equals(role);
   }
 
   private static boolean isReportSummary(String verb, String path) {

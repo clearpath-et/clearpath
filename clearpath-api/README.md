@@ -104,6 +104,7 @@ curl -s -b staff.txt http://localhost:8080/api/offices
 curl -s -b cookies.txt http://localhost:8080/api/departments
 curl -s -c admin.txt -X POST http://localhost:8080/api/auth/login -H "Content-Type: application/json" -d "{\"universityId\":\"ADM/0001\",\"password\":\"Admin123!\"}"
 curl -s -b admin.txt http://localhost:8080/api/admin/reports/summary
+curl -s -b cookies.txt http://localhost:8080/api/admin/reports/summary
 curl -s -b cookies.txt -c cookies.txt -X POST http://localhost:8080/api/auth/logout
 curl -s -c cookies.txt -X POST http://localhost:8080/api/auth/login -H "Content-Type: application/json" -d "{\"universityId\":\"UGR/1001/16\",\"password\":\"Selam123!\"}"
 curl -s -b cookies.txt -X POST http://localhost:8080/api/requests -H "Content-Type: application/json" -d "{\"type\":\"graduation\",\"academicYear\":\"2026\"}"
@@ -121,7 +122,7 @@ curl -s -b cookies.txt http://localhost:8080/api/requests/1
 
 `POST /api/auth/login` accepts a university ID or email plus password. On success it sets an HttpOnly cookie with a signed JWT. `GET /api/auth/me` returns id, name, role, department, and office. `POST /api/auth/logout` clears the cookie. A wrong password returns a generic error.
 
-The same auth, role, CORS, and request checks live in [`postman/ClearPath.postman_collection.json`](../postman/ClearPath.postman_collection.json). Import that collection and run the **Auth**, **Security**, **Roles**, **CORS**, and **Requests** folders.
+The same auth, role, CORS, and request checks live in [`postman/ClearPath.postman_collection.json`](../postman/ClearPath.postman_collection.json). Import that collection and run the **Auth**, **Security**, **Roles**, **CORS**, **Requests**, and **Reports** folders.
 
 Success answers are `{ "success": true, "data": ... }`. Failures are `{ "success": false, "error": "plain message" }` with a real HTTP status.
 
@@ -133,7 +134,15 @@ Success answers are `{ "success": true, "data": ... }`. Failures are `{ "success
 
 `GET /api/departments` lists the seed departments. It needs a login cookie.
 
-`GET /api/admin/reports/summary` returns `total`, `pending`, `rejected`, and `completed` request counts, plus `offices` with pending requests per office, from a single read-only database snapshot. It is for `ADMIN` and `REGISTRAR` (enforced by both `RoleFilter` and `ReportService`); students, office staff, and department heads return `403`, and missing sessions return `401`.
+`GET /api/admin/reports/summary` returns the admin report counts for `ADMIN` and `REGISTRAR`. Students, office staff, and department heads get `403`, and a missing session gets `401`. Every number comes from one SQL query, and the response is sent with `Cache-Control: no-store`.
+
+- `total`: every submitted request. Drafts are left out, and cancelled requests appear only here.
+- `pending`: active requests with no rejected office step.
+- `rejected`: active requests with at least one rejected office step.
+- `completed`: finished requests.
+- `offices`: each office with its `id`, `name`, and `pending` count. Registrar counts the requests in `READY_FOR_REGISTRAR`.
+
+Compare the numbers with [`db/report-check.sql`](../db/report-check.sql). `ReportDaoPostgresTest` runs that comparison on a real Postgres when `CLEARPATH_TEST_DB_URL` is set to a JDBC URL, along with `CLEARPATH_TEST_DB_USER` and `CLEARPATH_TEST_DB_PASSWORD`. CI runs it on every pull request.
 
 `POST /api/requests` is for a signed-in student. The body is `type` (`semester-end`, `graduation`, or `withdrawal`) and `academicYear` (four digits, like `2026`). One call creates the request and four `PENDING` steps: Library, Dormitory, Cafeteria, and Department. The request is marked `SUBMITTED`, then `IN_PROGRESS`. Registrar is not a step yet. A second active request for the same student and academic year returns 409. If any insert fails, the whole transaction rolls back.
 

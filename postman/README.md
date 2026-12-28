@@ -53,6 +53,14 @@ Open **Office Steps** and choose **Run folder**. Keep the request order. It veri
 
 Open **Step Recheck** and choose **Run folder**. Keep the request order. It checks that a missing cookie returns **401**, rejects a pending Library step for `UGR/1001/16`, verifies office staff and another student get **403**, verifies the owning student resets only that step back to `PENDING` with `comment`, `reviewer`, and `decidedAt` cleared, and verifies calling re-check again returns **409**.
 
+## Run the Step Ownership folder
+
+Open **Step Ownership** and choose **Run folder**. Keep the request order. It verifies that library staff get **403** when trying to approve or reject a pending dormitory step, confirms the same library staff can approve their own pending library step, confirms the dormitory step stays `PENDING` with `reviewer`, `comment`, and `decidedAt` still `null`, and verifies a department head gets **403** approving or rejecting a dormitory step.
+
+## Run the Reports folder
+
+Open **Reports** and choose **Run folder**. Keep the request order. It checks that a missing cookie returns **401**, and that a student, office staff, and the department head get **403** on `GET /api/admin/reports/summary`. The registrar gets **200** with `total`, `pending`, `rejected`, `completed`, and the pending count for each office, and the admin gets the same numbers. The registrar still gets **403** on `GET /api/admin/offices`.
+
 ## Command line
 
 With the API running:
@@ -65,6 +73,8 @@ npx newman run postman/ClearPath.postman_collection.json --folder CORS -e postma
 npx newman run postman/ClearPath.postman_collection.json --folder Requests -e postman/ClearPath.local.postman_environment.json
 npx newman run postman/ClearPath.postman_collection.json --folder "Office Steps" -e postman/ClearPath.local.postman_environment.json
 npx newman run postman/ClearPath.postman_collection.json --folder "Step Recheck" -e postman/ClearPath.local.postman_environment.json
+npx newman run postman/ClearPath.postman_collection.json --folder "Step Ownership" -e postman/ClearPath.local.postman_environment.json
+npx newman run postman/ClearPath.postman_collection.json --folder Reports -e postman/ClearPath.local.postman_environment.json
 ```
 
 Add later API requests to this same collection.

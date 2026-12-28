@@ -12,105 +12,99 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Counts clearance requests and pending office steps from a single read-only snapshot.
+ * Counts clearance requests and the requests waiting at each office.
+ *
+ * <p>Totals and office counts come from one SQL statement, so every number in the
+ * summary describes the same moment in the database.
  */
 public class ReportDao {
 
-  private static final String TOTALS_SQL = """
-      SELECT
-        COUNT(*) FILTER (WHERE r.status <> 'DRAFT') AS total,
-        COUNT(*) FILTER (
-          WHERE r.status IN ('SUBMITTED', 'IN_PROGRESS', 'READY_FOR_REGISTRAR')
-            AND rej.request_id IS NULL
-        ) AS pending,
-        COUNT(*) FILTER (
-          WHERE r.status IN ('SUBMITTED', 'IN_PROGRESS', 'READY_FOR_REGISTRAR')
-            AND rej.request_id IS NOT NULL
-        ) AS rejected,
-        COUNT(*) FILTER (WHERE r.status = 'COMPLETED') AS completed
-      FROM clearance_requests r
-      LEFT JOIN (
-        SELECT DISTINCT request_id
-        FROM clearance_steps
-        WHERE status = 'REJECTED'
-      ) rej ON rej.request_id = r.id
-      """;
-
-  private static final String PENDING_BY_OFFICE_SQL = """
-      SELECT o.id, o.name, COUNT(r.id) AS pending
-      FROM offices o
-      LEFT JOIN clearance_steps s
-        ON s.office_id = o.id AND s.status = 'PENDING'
-      LEFT JOIN clearance_requests r
-        ON r.id = s.request_id
-       AND r.status IN ('SUBMITTED', 'IN_PROGRESS', 'READY_FOR_REGISTRAR')
-      GROUP BY o.id, o.name
-      ORDER BY o.id
+  static final String SUMMARY_SQL = """
+      WITH requests AS (
+        SELECT r.id,
+               r.status,
+               r.status IN ('SUBMITTED', 'IN_PROGRESS', 'READY_FOR_REGISTRAR') AS active,
+               EXISTS (
+                 SELECT 1 FROM clearance_steps s
+                 WHERE s.request_id = r.id AND s.status = 'REJECTED'
+               ) AS has_rejection
+        FROM clearance_requests r
+        WHERE r.status <> 'DRAFT'
+      ),
+      totals AS (
+        SELECT
+          COUNT(*) AS total,
+          COUNT(*) FILTER (WHERE active AND NOT has_rejection) AS pending,
+          COUNT(*) FILTER (WHERE active AND has_rejection) AS rejected,
+          COUNT(*) FILTER (WHERE status = 'COMPLETED') AS completed
+        FROM requests
+      ),
+      waiting AS (
+        SELECT s.office_id, s.request_id
+        FROM clearance_steps s
+        JOIN requests r ON r.id = s.request_id
+        JOIN offices o ON o.id = s.office_id
+        WHERE s.status = 'PENDING'
+          AND r.active
+          AND o.type <> 'REGISTRAR'
+        UNION ALL
+        -- Registrar has no step row. A request waits there once every office approved.
+        SELECT o.id, r.id
+        FROM offices o
+        JOIN requests r ON r.status = 'READY_FOR_REGISTRAR'
+        WHERE o.type = 'REGISTRAR'
+      ),
+      by_office AS (
+        SELECT o.id,
+               o.name,
+               COUNT(w.request_id) AS pending,
+               CASE o.type
+                 WHEN 'LIBRARY' THEN 1
+                 WHEN 'DORMITORY' THEN 2
+                 WHEN 'CAFETERIA' THEN 3
+                 WHEN 'DEPARTMENT' THEN 4
+                 ELSE 5
+               END AS position
+        FROM offices o
+        LEFT JOIN waiting w ON w.office_id = o.id
+        GROUP BY o.id, o.name, o.type
+      )
+      SELECT t.total, t.pending, t.rejected, t.completed,
+             b.id AS office_id, b.name AS office_name, b.pending AS office_pending
+      FROM totals t
+      LEFT JOIN by_office b ON TRUE
+      ORDER BY b.position, b.id
       """;
 
   public ReportSummary summary() throws SQLException {
     try (Connection connection = DbConfig.getConnection()) {
-      boolean previousAutoCommit = connection.getAutoCommit();
-      boolean previousReadOnly = connection.isReadOnly();
-      int previousIsolation = connection.getTransactionIsolation();
-      connection.setAutoCommit(false);
-      connection.setReadOnly(true);
-      connection.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
-      try {
-        Totals totals = readTotals(connection);
-        List<OfficePending> offices = pendingByOffice(connection);
-        connection.commit();
-        return new ReportSummary(
-            totals.total(),
-            totals.pending(),
-            totals.rejected(),
-            totals.completed(),
-            offices);
-      } catch (SQLException | RuntimeException exception) {
-        rollbackQuietly(connection);
-        throw exception;
-      } finally {
-        connection.setTransactionIsolation(previousIsolation);
-        connection.setReadOnly(previousReadOnly);
-        connection.setAutoCommit(previousAutoCommit);
-      }
+      return summary(connection);
     }
   }
 
-  private Totals readTotals(Connection connection) throws SQLException {
-    try (PreparedStatement statement = connection.prepareStatement(TOTALS_SQL);
+  ReportSummary summary(Connection connection) throws SQLException {
+    try (PreparedStatement statement = connection.prepareStatement(SUMMARY_SQL);
          ResultSet rows = statement.executeQuery()) {
-      rows.next();
-      return new Totals(
-          rows.getInt("total"),
-          rows.getInt("pending"),
-          rows.getInt("rejected"),
-          rows.getInt("completed"));
-    }
-  }
-
-  private List<OfficePending> pendingByOffice(Connection connection) throws SQLException {
-    List<OfficePending> offices = new ArrayList<>();
-    try (PreparedStatement statement = connection.prepareStatement(PENDING_BY_OFFICE_SQL);
-         ResultSet rows = statement.executeQuery()) {
-      while (rows.next()) {
-        offices.add(new OfficePending(
-            rows.getLong("id"),
-            rows.getString("name"),
-            rows.getInt("pending")));
+      if (!rows.next()) {
+        throw new SQLException("The report summary query returned no rows.");
       }
-    }
-    return offices;
-  }
+      int total = rows.getInt("total");
+      int pending = rows.getInt("pending");
+      int rejected = rows.getInt("rejected");
+      int completed = rows.getInt("completed");
 
-  private static void rollbackQuietly(Connection connection) {
-    try {
-      connection.rollback();
-    } catch (SQLException ignored) {
-      // The caller still sees the original failure.
-    }
-  }
+      List<OfficePending> offices = new ArrayList<>();
+      do {
+        long officeId = rows.getLong("office_id");
+        if (!rows.wasNull()) {
+          offices.add(new OfficePending(
+              officeId,
+              rows.getString("office_name"),
+              rows.getInt("office_pending")));
+        }
+      } while (rows.next());
 
-  private record Totals(int total, int pending, int rejected, int completed) {
+      return new ReportSummary(total, pending, rejected, completed, offices);
+    }
   }
 }
