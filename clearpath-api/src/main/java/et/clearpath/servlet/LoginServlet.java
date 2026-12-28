@@ -4,6 +4,7 @@ import et.clearpath.dao.UserDao;
 import et.clearpath.model.ApiException;
 import et.clearpath.model.LoginRequest;
 import et.clearpath.model.PublicUser;
+import et.clearpath.util.AuthUtil;
 import et.clearpath.util.JsonUtil;
 import et.clearpath.util.PasswordUtil;
 import jakarta.servlet.annotation.WebServlet;
@@ -48,6 +49,7 @@ public class LoginServlet extends HttpServlet {
             HttpServletResponse.SC_FORBIDDEN,
             "This account is disabled.");
       }
+      AuthUtil.setAuthCookie(response, AuthUtil.createToken(user));
       JsonUtil.writeOk(response, user);
     } catch (SQLException exception) {
       throw new ApiException(
