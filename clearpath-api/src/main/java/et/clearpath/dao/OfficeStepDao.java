@@ -26,13 +26,19 @@ public class OfficeStepDao {
   private static final DateTimeFormatter ISO = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
 
   private final AuditLogDao auditLogDao;
+  private final DecisionTransaction transaction;
 
   public OfficeStepDao() {
     this(new AuditLogDao());
   }
 
   OfficeStepDao(AuditLogDao auditLogDao) {
+    this(auditLogDao, DecisionTransaction.pooled());
+  }
+
+  OfficeStepDao(AuditLogDao auditLogDao, DecisionTransaction transaction) {
     this.auditLogDao = auditLogDao;
+    this.transaction = transaction;
   }
 
   public List<OfficeStepItem> findForOffice(long officeId, String status) throws SQLException {
@@ -79,48 +85,36 @@ public class OfficeStepDao {
       String decisionStatus,
       String comment,
       OwnershipCheck ownershipCheck) throws SQLException {
-    try (Connection connection = DbConfig.getConnection()) {
-      boolean previousAutoCommit = connection.getAutoCommit();
-      connection.setAutoCommit(false);
-      try {
-        LockedStep locked = lockStep(connection, stepId);
-        if (locked == null) {
-          throw new StepNotFoundException();
-        }
-        StoredStep step = locked.step();
-        if (ownershipCheck == null || !ownershipCheck.allows(step)) {
-          throw new StepForbiddenException();
-        }
-        if (!isActiveRequest(step.requestStatus())) {
-          throw new StepConflictException("This clearance request is no longer active.");
-        }
-        if (!"PENDING".equals(step.stepStatus())) {
-          throw new StepConflictException("This clearance step has already been decided.");
-        }
-
-        updateStep(connection, stepId, step.officeId(), reviewerId, decisionStatus, comment);
-        AuditLogEntry auditEntry = "APPROVED".equals(decisionStatus)
-            ? AuditLogEntry.stepApproved(reviewerId, stepId, locked.officeName(), comment)
-            : AuditLogEntry.stepRejected(reviewerId, stepId, locked.officeName(), comment);
-        auditLogDao.record(connection, auditEntry);
-        String requestStatus = step.requestStatus();
-        if ("APPROVED".equals(decisionStatus)
-            && allStepsApproved(connection, step.requestId())
-            && ("SUBMITTED".equals(requestStatus) || "IN_PROGRESS".equals(requestStatus))) {
-          markReadyForRegistrar(connection, step.requestId());
-          requestStatus = "READY_FOR_REGISTRAR";
-        }
-
-        ClearanceStep updated = readStep(connection, stepId);
-        connection.commit();
-        return new StepDecisionResult(step.requestId(), requestStatus, updated);
-      } catch (SQLException | RuntimeException exception) {
-        rollbackQuietly(connection);
-        throw exception;
-      } finally {
-        connection.setAutoCommit(previousAutoCommit);
+    return transaction.run(connection -> {
+      LockedStep locked = lockStep(connection, stepId);
+      if (locked == null) {
+        throw new StepNotFoundException();
       }
-    }
+      StoredStep step = locked.step();
+      if (ownershipCheck == null || !ownershipCheck.allows(step)) {
+        throw new StepForbiddenException();
+      }
+      if (!isActiveRequest(step.requestStatus())) {
+        throw new StepConflictException("This clearance request is no longer active.");
+      }
+      if (!"PENDING".equals(step.stepStatus())) {
+        throw new StepConflictException("This clearance step has already been decided.");
+      }
+
+      updateStep(connection, stepId, step.officeId(), reviewerId, decisionStatus, comment);
+      auditLogDao.record(connection, AuditLogEntry.stepDecision(
+          decisionStatus, reviewerId, stepId, locked.officeName(), comment));
+      String requestStatus = step.requestStatus();
+      if ("APPROVED".equals(decisionStatus)
+          && allStepsApproved(connection, step.requestId())
+          && ("SUBMITTED".equals(requestStatus) || "IN_PROGRESS".equals(requestStatus))) {
+        markReadyForRegistrar(connection, step.requestId());
+        requestStatus = "READY_FOR_REGISTRAR";
+      }
+
+      ClearanceStep updated = readStep(connection, stepId);
+      return new StepDecisionResult(step.requestId(), requestStatus, updated);
+    });
   }
 
   private List<OfficeStepItem> list(Long officeId, Long departmentId, String status)
@@ -308,14 +302,6 @@ public class OfficeStepDao {
 
   private static String formatTime(Timestamp value) {
     return value == null ? null : ISO.format(value.toLocalDateTime());
-  }
-
-  private static void rollbackQuietly(Connection connection) {
-    try {
-      connection.rollback();
-    } catch (SQLException ignored) {
-      // The caller still sees the original failure.
-    }
   }
 
   private record LockedStep(StoredStep step, String officeName) {

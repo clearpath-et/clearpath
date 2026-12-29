@@ -28,6 +28,7 @@ public class RegistrarDao {
   private static final DateTimeFormatter ISO = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
 
   private final AuditLogDao auditLogDao;
+  private final DecisionTransaction transaction;
   private final SecureRandom random = new SecureRandom();
 
   public RegistrarDao() {
@@ -35,7 +36,12 @@ public class RegistrarDao {
   }
 
   RegistrarDao(AuditLogDao auditLogDao) {
+    this(auditLogDao, DecisionTransaction.pooled());
+  }
+
+  RegistrarDao(AuditLogDao auditLogDao, DecisionTransaction transaction) {
     this.auditLogDao = auditLogDao;
+    this.transaction = transaction;
   }
 
   public List<RegistrarQueueItem> listRequests(String search, String status) throws SQLException {
@@ -105,39 +111,28 @@ public class RegistrarDao {
 
   public FinalizeResult finalizeRequest(long requestId, long registrarId, String note)
       throws SQLException {
-    try (Connection connection = DbConfig.getConnection()) {
-      boolean previousAutoCommit = connection.getAutoCommit();
-      connection.setAutoCommit(false);
-      try {
-        LockedRequest locked = lockRequest(connection, requestId);
-        if (locked == null) {
-          throw new RequestNotFoundException();
-        }
-        if ("COMPLETED".equals(locked.status())) {
-          throw new RequestConflictException("This clearance request has already been finalized.");
-        }
-        if (!"READY_FOR_REGISTRAR".equals(locked.status())
-            || !allFourStepsApproved(connection, requestId)) {
-          throw new RequestConflictException(
-              "All four office steps must be approved before final approval.");
-        }
-
-        String completedAt = markCompleted(connection, requestId);
-        IssuedCertificate cert = issueCertificate(
-            connection, requestId, locked.studentId(), locked.academicYear(), registrarId);
-        auditLogDao.record(
-            connection, AuditLogEntry.requestFinalized(registrarId, requestId, note));
-
-        connection.commit();
-        return new FinalizeResult(
-            requestId, "COMPLETED", completedAt, cert.verificationCode(), cert.issuedAt());
-      } catch (SQLException | RuntimeException exception) {
-        rollbackQuietly(connection);
-        throw exception;
-      } finally {
-        connection.setAutoCommit(previousAutoCommit);
+    return transaction.run(connection -> {
+      LockedRequest locked = lockRequest(connection, requestId);
+      if (locked == null) {
+        throw new RequestNotFoundException();
       }
-    }
+      if ("COMPLETED".equals(locked.status())) {
+        throw new RequestConflictException("This clearance request has already been finalized.");
+      }
+      if (!"READY_FOR_REGISTRAR".equals(locked.status())
+          || !allFourStepsApproved(connection, requestId)) {
+        throw new RequestConflictException(
+            "All four office steps must be approved before final approval.");
+      }
+
+      String completedAt = markCompleted(connection, requestId);
+      IssuedCertificate cert = issueCertificate(
+          connection, requestId, locked.studentId(), locked.academicYear(), registrarId);
+      auditLogDao.record(
+          connection, AuditLogEntry.requestFinalized(registrarId, requestId, note));
+      return new FinalizeResult(
+          requestId, "COMPLETED", completedAt, cert.verificationCode(), cert.issuedAt());
+    });
   }
 
   private LockedRequest lockRequest(Connection connection, long requestId) throws SQLException {
@@ -263,14 +258,6 @@ public class RegistrarDao {
 
   private static String formatTime(Timestamp value) {
     return value == null ? null : ISO.format(value.toLocalDateTime());
-  }
-
-  private static void rollbackQuietly(Connection connection) {
-    try {
-      connection.rollback();
-    } catch (SQLException ignored) {
-      // Caller sees the original failure.
-    }
   }
 
   private record LockedRequest(long id, long studentId, String academicYear, String status) {

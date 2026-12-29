@@ -1,6 +1,5 @@
 package et.clearpath.dao;
 
-import et.clearpath.config.DbConfig;
 import et.clearpath.model.AuditLogEntry;
 import et.clearpath.model.ClearanceStep;
 import et.clearpath.model.StepDecisionResult;
@@ -24,50 +23,45 @@ public class StepRecheckDao {
   private static final DateTimeFormatter ISO = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
 
   private final AuditLogDao auditLogDao;
+  private final DecisionTransaction transaction;
 
   public StepRecheckDao() {
     this(new AuditLogDao());
   }
 
   StepRecheckDao(AuditLogDao auditLogDao) {
+    this(auditLogDao, DecisionTransaction.pooled());
+  }
+
+  StepRecheckDao(AuditLogDao auditLogDao, DecisionTransaction transaction) {
     this.auditLogDao = auditLogDao;
+    this.transaction = transaction;
   }
 
   public StepDecisionResult requestRecheck(long stepId, long studentId) throws SQLException {
-    try (Connection connection = DbConfig.getConnection()) {
-      boolean previousAutoCommit = connection.getAutoCommit();
-      connection.setAutoCommit(false);
-      try {
-        LockedStep locked = lockStep(connection, stepId);
-        if (locked == null) {
-          throw new StepNotFoundException();
-        }
-        if (locked.studentId() != studentId) {
-          throw new StepForbiddenException();
-        }
-        if (!isActiveRequest(locked.requestStatus())) {
-          throw new StepConflictException("This clearance request is no longer active.");
-        }
-        if (!"REJECTED".equals(locked.stepStatus())) {
-          throw new StepConflictException("Only a rejected step can be sent for a re-check.");
-        }
-
-        resetStepToPending(connection, stepId);
-        auditLogDao.record(
-            connection,
-            AuditLogEntry.recheckRequested(
-                studentId, stepId, locked.officeName(), locked.previousComment()));
-        ClearanceStep updated = readStep(connection, stepId);
-
-        connection.commit();
-        return new StepDecisionResult(locked.requestId(), locked.requestStatus(), updated);
-      } catch (SQLException | RuntimeException exception) {
-        rollbackQuietly(connection);
-        throw exception;
-      } finally {
-        connection.setAutoCommit(previousAutoCommit);
+    return transaction.run(connection -> {
+      LockedStep locked = lockStep(connection, stepId);
+      if (locked == null) {
+        throw new StepNotFoundException();
       }
-    }
+      if (locked.studentId() != studentId) {
+        throw new StepForbiddenException();
+      }
+      if (!isActiveRequest(locked.requestStatus())) {
+        throw new StepConflictException("This clearance request is no longer active.");
+      }
+      if (!"REJECTED".equals(locked.stepStatus())) {
+        throw new StepConflictException("Only a rejected step can be sent for a re-check.");
+      }
+
+      resetStepToPending(connection, stepId);
+      auditLogDao.record(
+          connection,
+          AuditLogEntry.recheckRequested(
+              studentId, stepId, locked.officeName(), locked.previousComment()));
+      ClearanceStep updated = readStep(connection, stepId);
+      return new StepDecisionResult(locked.requestId(), locked.requestStatus(), updated);
+    });
   }
 
   private LockedStep lockStep(Connection connection, long stepId) throws SQLException {
@@ -146,14 +140,6 @@ public class StepRecheckDao {
 
   private static String formatTime(Timestamp value) {
     return value == null ? null : ISO.format(value.toLocalDateTime());
-  }
-
-  private static void rollbackQuietly(Connection connection) {
-    try {
-      connection.rollback();
-    } catch (SQLException ignored) {
-      // The caller still sees the original failure.
-    }
   }
 
   private record LockedStep(

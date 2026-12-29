@@ -19,8 +19,12 @@ public record AuditLogEntry(
   public static final String ENTITY_CLEARANCE_REQUEST = "clearance_request";
 
   public static final int MAX_DETAIL_LENGTH = 500;
+  public static final int MAX_NAME_LENGTH = 64;
 
   public AuditLogEntry {
+    if (actorId != null && actorId < 1) {
+      throw new IllegalArgumentException("Audit actor id must be positive.");
+    }
     if (action == null || action.isBlank()) {
       throw new IllegalArgumentException("Audit action is required.");
     }
@@ -32,7 +36,23 @@ public record AuditLogEntry(
     }
     action = action.trim();
     entityType = entityType.trim();
+    if (action.length() > MAX_NAME_LENGTH || entityType.length() > MAX_NAME_LENGTH) {
+      throw new IllegalArgumentException(
+          "Audit action and entity type must be 64 characters or fewer.");
+    }
     detail = normalizeDetail(detail);
+  }
+
+  /** Builds the audit row for an {@code APPROVED} or {@code REJECTED} step decision. */
+  public static AuditLogEntry stepDecision(
+      String decisionStatus, long actorId, long stepId, String officeName, String comment) {
+    if ("APPROVED".equals(decisionStatus)) {
+      return stepApproved(actorId, stepId, officeName, comment);
+    }
+    if ("REJECTED".equals(decisionStatus)) {
+      return stepRejected(actorId, stepId, officeName, comment);
+    }
+    throw new IllegalArgumentException("A step decision must be APPROVED or REJECTED.");
   }
 
   public static AuditLogEntry stepApproved(
@@ -81,9 +101,14 @@ public record AuditLogEntry(
     if (trimmed.isEmpty()) {
       return null;
     }
-    return trimmed.length() <= MAX_DETAIL_LENGTH
-        ? trimmed
-        : trimmed.substring(0, MAX_DETAIL_LENGTH);
+    if (trimmed.length() <= MAX_DETAIL_LENGTH) {
+      return trimmed;
+    }
+    int end = MAX_DETAIL_LENGTH - 3;
+    if (Character.isHighSurrogate(trimmed.charAt(end - 1))) {
+      end--;
+    }
+    return trimmed.substring(0, end).stripTrailing() + "...";
   }
 
   private static String officeLabel(String officeName) {

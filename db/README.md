@@ -37,13 +37,21 @@ psql "$CLEARPATH_DB_URL" -f db/report-check.sql
 
 ## Audit log
 
-Every decision writes one row to `audit_log` inside the same database transaction as the status change, so a rolled-back decision also rolls back its audit row. Standard actions are `STEP_APPROVED`, `STEP_REJECTED`, `RECHECK_REQUESTED` (on `clearance_step`), and `REQUEST_FINALIZED` (on `clearance_request`).
+Every decision writes one row to `audit_log` with who acted (`actor_id`), what happened (`action`), what it touched (`entity_type` and `entity_id`), and when (`created_at`).
 
-Check the latest rows after testing:
+| Decision | Action | Entity |
+| --- | --- | --- |
+| Approve a step | `STEP_APPROVED` | `clearance_step` |
+| Reject a step | `STEP_REJECTED` | `clearance_step` |
+| Ask for a re-check | `RECHECK_REQUESTED` | `clearance_step` |
+| Final approval | `REQUEST_FINALIZED` | `clearance_request` |
 
-```sql
-SELECT id, actor_id, action, entity_type, entity_id, detail, created_at
-FROM audit_log
-ORDER BY id DESC
-LIMIT 20;
+The decision and its audit row share one transaction. If either one fails, neither is saved. `AuditLogDao` refuses to write outside an open transaction.
+
+See who decided what after testing:
+
+```bash
+psql "$CLEARPATH_DB_URL" -f db/audit-check.sql
 ```
+
+`AuditLogPostgresTest` checks these rules on a real Postgres when `CLEARPATH_TEST_DB_URL` is set. CI runs it on every pull request.
