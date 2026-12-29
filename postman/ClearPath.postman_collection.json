@@ -2786,6 +2786,168 @@
           }
         }
       ]
+    },
+    {
+      "name": "Issue 37 - Registrar Final Approval",
+      "description": "Issue #37: GET /api/registrar/requests (READY_FOR_REGISTRAR only) and POST /api/requests/{id}/finalize.",
+      "item": [
+        {
+          "name": "Registrar logs in",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('registrar logs in', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.data.role).to.eql('REGISTRAR');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"universityId\": \"REG/0001\",\n  \"password\": \"Registrar123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "List registrar queue (READY_FOR_REGISTRAR)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('registrar gets READY_FOR_REGISTRAR requests only', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  body.data.forEach(function (item) {",
+                  "    pm.expect(item.status).to.eql('READY_FOR_REGISTRAR');",
+                  "  });",
+                  "  if (body.data.length > 0) {",
+                  "    pm.collectionVariables.set('readyRequestId', String(body.data[0].requestId));",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/registrar/requests"
+          }
+        },
+        {
+          "name": "Finalize ready request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('finalize returns COMPLETED when ready or 404/409 otherwise', function () {",
+                  "  pm.expect([200, 404, 409]).to.include(pm.response.code);",
+                  "  if (pm.response.code === 200) {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.expect(body.data.status).to.eql('COMPLETED');",
+                  "    pm.expect(body.data.completedAt).to.be.a('string');",
+                  "    pm.expect(body.data.verificationCode).to.be.a('string');",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Verified all clearances.\"\n}"
+            },
+            "url": "{{baseUrl}}/api/requests/{{readyRequestId}}/finalize"
+          }
+        },
+        {
+          "name": "Student logs in for forbidden finalize check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('student logs in', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().data.role).to.eql('STUDENT');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"universityId\": \"UGR/1001/16\",\n  \"password\": \"Selam123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Student cannot finalize request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('student gets 403 on finalize', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().success).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": "{{baseUrl}}/api/requests/{{readyRequestId}}/finalize"
+          }
+        }
+      ]
     }
   ]
 }
