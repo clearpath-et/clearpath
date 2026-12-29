@@ -27,6 +27,7 @@ public class OfficeStepDao {
 
   private final AuditLogDao auditLogDao;
   private final DecisionTransaction transaction;
+  private final ClearanceStatusDao clearanceStatusDao;
 
   public OfficeStepDao() {
     this(new AuditLogDao());
@@ -37,8 +38,16 @@ public class OfficeStepDao {
   }
 
   OfficeStepDao(AuditLogDao auditLogDao, DecisionTransaction transaction) {
+    this(auditLogDao, transaction, new ClearanceStatusDao());
+  }
+
+  OfficeStepDao(
+      AuditLogDao auditLogDao,
+      DecisionTransaction transaction,
+      ClearanceStatusDao clearanceStatusDao) {
     this.auditLogDao = auditLogDao;
     this.transaction = transaction;
+    this.clearanceStatusDao = clearanceStatusDao;
   }
 
   public List<OfficeStepItem> findForOffice(long officeId, String status) throws SQLException {
@@ -104,13 +113,8 @@ public class OfficeStepDao {
       updateStep(connection, stepId, step.officeId(), reviewerId, decisionStatus, comment);
       auditLogDao.record(connection, AuditLogEntry.stepDecision(
           decisionStatus, reviewerId, stepId, locked.officeName(), comment));
-      String requestStatus = step.requestStatus();
-      if ("APPROVED".equals(decisionStatus)
-          && allStepsApproved(connection, step.requestId())
-          && ("SUBMITTED".equals(requestStatus) || "IN_PROGRESS".equals(requestStatus))) {
-        markReadyForRegistrar(connection, step.requestId());
-        requestStatus = "READY_FOR_REGISTRAR";
-      }
+      String requestStatus = clearanceStatusDao.sync(
+          connection, step.requestId(), step.requestStatus());
 
       ClearanceStep updated = readStep(connection, stepId);
       return new StepDecisionResult(step.requestId(), requestStatus, updated);
@@ -226,35 +230,6 @@ public class OfficeStepDao {
       statement.setLong(5, officeId);
       if (statement.executeUpdate() != 1) {
         throw new SQLException("The clearance step could not be updated.");
-      }
-    }
-  }
-
-  private boolean allStepsApproved(Connection connection, long requestId) throws SQLException {
-    String sql = """
-        SELECT COUNT(*)
-        FROM clearance_steps
-        WHERE request_id = ? AND status <> 'APPROVED'
-        """;
-    try (PreparedStatement statement = connection.prepareStatement(sql)) {
-      statement.setLong(1, requestId);
-      try (ResultSet rows = statement.executeQuery()) {
-        rows.next();
-        return rows.getInt(1) == 0;
-      }
-    }
-  }
-
-  private void markReadyForRegistrar(Connection connection, long requestId) throws SQLException {
-    String sql = """
-        UPDATE clearance_requests
-        SET status = 'READY_FOR_REGISTRAR'
-        WHERE id = ?
-        """;
-    try (PreparedStatement statement = connection.prepareStatement(sql)) {
-      statement.setLong(1, requestId);
-      if (statement.executeUpdate() != 1) {
-        throw new SQLException("The request status could not be updated.");
       }
     }
   }
