@@ -44,4 +44,4 @@ erDiagram
 - One active request per student per academic year. Active means the status is not `COMPLETED` and not `CANCELLED`.
 - A request cannot have two steps for the same office: unique `(request_id, office_id)`.
 
-On submit, the four steps are Library, Dormitory, Cafeteria, and Department. All four start as `PENDING`. Registrar is not a step. It opens only after those four offices approve, when the request is `READY_FOR_REGISTRAR`.
+On submit, the four steps are Library, Dormitory, Cafeteria, and Department. All four start as `PENDING`. Registrar is not a step. It opens only after those four offices approve, when the request is `READY_FOR_REGISTRAR`. Three approvals leave the request `IN_PROGRESS`. A re-check that returns one step to `PENDING` moves a ready request back to `IN_PROGRESS`.
