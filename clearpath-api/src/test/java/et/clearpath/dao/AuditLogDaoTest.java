@@ -68,6 +68,24 @@ class AuditLogDaoTest {
   }
 
   @Test
+  void refusesToWriteOutsideATransaction() {
+    Map<Integer, Object> params = new HashMap<>();
+    AtomicBoolean sqlMatched = new AtomicBoolean();
+    Connection inner = proxyConnection(
+        proxyStatement(params, 1), sqlMatched, new AtomicBoolean(), new AtomicBoolean());
+    Connection autoCommit = (Connection) Proxy.newProxyInstance(
+        Connection.class.getClassLoader(),
+        new Class<?>[] { Connection.class },
+        (proxy, method, args) -> "getAutoCommit".equals(method.getName())
+            ? true
+            : method.invoke(inner, args));
+
+    AuditLogEntry entry = AuditLogEntry.stepApproved(2L, 42L, "Library", null);
+    assertThrows(SQLException.class, () -> new AuditLogDao().record(autoCommit, entry));
+    assertFalse(sqlMatched.get());
+  }
+
+  @Test
   void rejectsNullConnectionOrEntry() {
     AuditLogDao dao = new AuditLogDao();
     AuditLogEntry entry = AuditLogEntry.stepApproved(2L, 42L, "Library", null);
