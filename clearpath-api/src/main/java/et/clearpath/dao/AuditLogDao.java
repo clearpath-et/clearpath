@@ -15,13 +15,16 @@ import java.util.Objects;
 public class AuditLogDao {
 
   static final String INSERT_SQL = """
-      INSERT INTO audit_log (actor_id, action, entity_type, entity_id, detail)
-      VALUES (?, ?, ?, ?, ?)
+      INSERT INTO audit_log (actor_id, action, entity_type, entity_id, detail, created_at)
+      VALUES (?, ?, ?, ?, ?, NOW())
       """;
 
   public void record(Connection connection, AuditLogEntry entry) throws SQLException {
     Objects.requireNonNull(connection, "A transactional connection is required.");
     Objects.requireNonNull(entry, "An audit log entry is required.");
+    if (connection.getAutoCommit()) {
+      throw new SQLException("An audit log row must be written inside the decision transaction.");
+    }
     try (PreparedStatement statement = connection.prepareStatement(INSERT_SQL)) {
       if (entry.actorId() == null) {
         statement.setNull(1, Types.BIGINT);
