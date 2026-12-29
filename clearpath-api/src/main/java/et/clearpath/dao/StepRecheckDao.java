@@ -24,6 +24,7 @@ public class StepRecheckDao {
 
   private final AuditLogDao auditLogDao;
   private final DecisionTransaction transaction;
+  private final ClearanceStatusDao clearanceStatusDao;
 
   public StepRecheckDao() {
     this(new AuditLogDao());
@@ -34,8 +35,16 @@ public class StepRecheckDao {
   }
 
   StepRecheckDao(AuditLogDao auditLogDao, DecisionTransaction transaction) {
+    this(auditLogDao, transaction, new ClearanceStatusDao());
+  }
+
+  StepRecheckDao(
+      AuditLogDao auditLogDao,
+      DecisionTransaction transaction,
+      ClearanceStatusDao clearanceStatusDao) {
     this.auditLogDao = auditLogDao;
     this.transaction = transaction;
+    this.clearanceStatusDao = clearanceStatusDao;
   }
 
   public StepDecisionResult requestRecheck(long stepId, long studentId) throws SQLException {
@@ -59,8 +68,10 @@ public class StepRecheckDao {
           connection,
           AuditLogEntry.recheckRequested(
               studentId, stepId, locked.officeName(), locked.previousComment()));
+      String requestStatus = clearanceStatusDao.sync(
+          connection, locked.requestId(), locked.requestStatus());
       ClearanceStep updated = readStep(connection, stepId);
-      return new StepDecisionResult(locked.requestId(), locked.requestStatus(), updated);
+      return new StepDecisionResult(locked.requestId(), requestStatus, updated);
     });
   }
 
