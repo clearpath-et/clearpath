@@ -75,7 +75,9 @@ class RolePathsTest {
     assertTrue(RolePaths.allows("REGISTRAR", "GET", "/api/registrar/requests"));
     assertTrue(RolePaths.allows("REGISTRAR", "POST", "/api/requests/12/finalize"));
     assertTrue(RolePaths.allows("REGISTRAR", "GET", "/api/admin/reports/summary"));
+    assertTrue(RolePaths.allows("REGISTRAR", "GET", "/api/admin/reports/summary.csv"));
     assertFalse(RolePaths.allows("REGISTRAR", "POST", "/api/admin/reports/summary"));
+    assertFalse(RolePaths.allows("STUDENT", "GET", "/api/admin/reports/summary.csv"));
     assertFalse(RolePaths.allows("REGISTRAR", "GET", "/api/admin/offices"));
     assertFalse(RolePaths.allows("REGISTRAR", "GET", "/api/offices"));
     assertFalse(RolePaths.allows("REGISTRAR", "GET", "/api/admin/users"));
@@ -88,7 +90,11 @@ class RolePathsTest {
   void adminReachesUserManagementApis() {
     assertTrue(RolePaths.allows("ADMIN", "GET", "/api/admin/offices"));
     assertTrue(RolePaths.allows("ADMIN", "GET", "/api/admin/users"));
+    assertTrue(RolePaths.allows("ADMIN", "POST", "/api/admin/users"));
+    assertTrue(RolePaths.allows("ADMIN", "PUT", "/api/admin/users/9"));
+    assertTrue(RolePaths.allows("ADMIN", "POST", "/api/admin/users/9/disable"));
     assertTrue(RolePaths.allows("ADMIN", "GET", "/api/admin/reports/summary"));
+    assertTrue(RolePaths.allows("ADMIN", "GET", "/api/admin/reports/summary.csv"));
     assertFalse(RolePaths.allows("ADMIN", "GET", "/api/offices"));
     assertFalse(RolePaths.allows("STUDENT", "GET", "/api/admin/users"));
   }
