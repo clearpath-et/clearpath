@@ -5,8 +5,12 @@ import {
   MAX_FINALIZE_NOTE_LENGTH,
   applyFinalizeToQueue,
   finalizeClearanceRequest,
+  isReadyForFinalApproval,
+  loadReadyRegistrarQueue,
   loadRegistrarRequests,
   readFinalizeResult,
+  readyRegistrarQueue,
+  removeReadyRequest,
   validateFinalizeNote,
   type FinalizeResult,
   type RegistrarQueueItem,
@@ -122,5 +126,71 @@ describe("finalizeClearanceRequest and applyFinalizeToQueue", () => {
   it("returns null on malformed finalize payloads", () => {
     assert.equal(readFinalizeResult({ success: false }), null);
     assert.equal(readFinalizeResult({ success: true, data: { requestId: 10 } }), null);
+  });
+});
+
+describe("ready registrar queue", () => {
+  it("keeps only fully approved ready requests", () => {
+    const ready = sampleItem({ requestId: 10 });
+    const rejectedOffice = sampleItem({
+      requestId: 11,
+      studentName: "Abel Kebede",
+      status: "READY_FOR_REGISTRAR",
+      approvedSteps: 3,
+      totalSteps: 4,
+    });
+    const completed = sampleItem({
+      requestId: 12,
+      status: "COMPLETED",
+      approvedSteps: 4,
+      verificationCode: "CP-2026-AB12CD",
+    });
+
+    assert.equal(isReadyForFinalApproval(ready), true);
+    assert.equal(isReadyForFinalApproval(rejectedOffice), false);
+    assert.deepEqual(
+      readyRegistrarQueue([ready, rejectedOffice, completed]).map((item) => item.requestId),
+      [10],
+    );
+  });
+
+  it("loads the ready list from GET /api/registrar/requests", async () => {
+    let capturedUrl = "";
+    const mockFetch: typeof fetch = async (input) => {
+      capturedUrl = String(input);
+      return new Response(
+        JSON.stringify({
+          success: true,
+          data: [
+            sampleItem({ requestId: 10 }),
+            sampleItem({
+              requestId: 11,
+              approvedSteps: 3,
+              totalSteps: 4,
+            }),
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    };
+
+    const result = await loadReadyRegistrarQueue(mockFetch);
+
+    assert.equal(capturedUrl, "/api/registrar/requests?search=&status=READY_FOR_REGISTRAR");
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.deepEqual(
+        result.entries.map((item) => item.requestId),
+        [10],
+      );
+    }
+  });
+
+  it("drops a finalized request from the ready list", () => {
+    const items = [sampleItem({ requestId: 10 }), sampleItem({ requestId: 11, studentName: "Abel" })];
+    assert.deepEqual(
+      removeReadyRequest(items, 10).map((item) => item.requestId),
+      [11],
+    );
   });
 });
