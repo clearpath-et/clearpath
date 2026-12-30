@@ -29,6 +29,9 @@ public final class AuthPaths {
     if ("POST".equals(verb) && "/api/auth/reset-password".equals(clean)) {
       return true;
     }
+    if ("GET".equals(verb) && clean.matches("/api/verify/[^/]+")) {
+      return true;
+    }
     return "GET".equals(verb) && clean.startsWith("/verify/");
   }
 }

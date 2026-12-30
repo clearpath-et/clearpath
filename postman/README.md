@@ -73,6 +73,18 @@ Open **Issue 59 - Cancel Request** and choose **Run folder**. Keep the request o
 
 Open **Issue 61 - Office History** and choose **Run folder**. Keep the request order. Library staff see that student's past library decisions and comments. Dormitory staff opening the same request do not see the library comment.
 
+## Run the Verify Certificate folder
+
+Open **Issue 44 - Verify Certificate** and choose **Run folder**. Keep the request order. A completed request's real code returns `valid: true`, the student name, and the issue date, with no login cookie. A fake code returns `valid: false` and no name.
+
+## Run the Admin Users folder
+
+Open **Issue 46 - Admin Users** and choose **Run folder**. Keep the request order. A student gets **403**. The admin creates library staff tied to the Library office. That staff member can log in, then the admin disables the account and login fails. The last active admin cannot be disabled.
+
+## Run the Report CSV folder
+
+Open **Issue 51 - Report CSV** and choose **Run folder**. Keep the request order. A student gets **403**. The admin and the registrar can download the CSV. The counts match `GET /api/admin/reports/summary`.
+
 ## Run the Notifications folder
 
 Open **Issue 42 - Notifications** and choose **Run folder**. Keep the request order. A missing cookie gets **401**. A new student submits a request, library rejects it with a reason, and `GET /api/notifications` returns one unread message that includes that reason. Another student gets **404** when marking that notification as read. The owner can mark it read, and the unread count drops.
@@ -103,6 +115,9 @@ npx newman run postman/ClearPath.postman_collection.json --folder "Issue 42 - No
 npx newman run postman/ClearPath.postman_collection.json --folder "Issue 56 - Password Reset" -e postman/ClearPath.local.postman_environment.json
 npx newman run postman/ClearPath.postman_collection.json --folder "Issue 59 - Cancel Request" -e postman/ClearPath.local.postman_environment.json
 npx newman run postman/ClearPath.postman_collection.json --folder "Issue 61 - Office History" -e postman/ClearPath.local.postman_environment.json
+npx newman run postman/ClearPath.postman_collection.json --folder "Issue 44 - Verify Certificate" -e postman/ClearPath.local.postman_environment.json
+npx newman run postman/ClearPath.postman_collection.json --folder "Issue 46 - Admin Users" -e postman/ClearPath.local.postman_environment.json
+npx newman run postman/ClearPath.postman_collection.json --folder "Issue 51 - Report CSV" -e postman/ClearPath.local.postman_environment.json
 npx newman run postman/ClearPath.postman_collection.json --folder Reports -e postman/ClearPath.local.postman_environment.json
 ```
 

@@ -48,4 +48,4 @@ erDiagram
   }
 ```
 
-A public check looks up `certificates.verification_code`. Two certificates never share a code. Finalize writes one row and one PDF. The QR code on that PDF opens `/verify/{code}`. The owning student and the registrar can download the PDF with `GET /api/certificates/{id}/pdf`. Approve, reject, re-check, and finalize each insert one notification for the student. `GET /api/notifications` lists that user's messages and the unread count.
+A public check looks up `certificates.verification_code`. Two certificates never share a code. Finalize writes one row and one PDF. The QR code on that PDF opens `/verify/{code}`. Anyone can check a code with `GET /api/verify/{code}` and no login. A real code returns the student name and issue date. A fake code returns invalid. The owning student and the registrar can download the PDF with `GET /api/certificates/{id}/pdf`. Approve, reject, re-check, and finalize each insert one notification for the student. `GET /api/notifications` lists that user's messages and the unread count.
