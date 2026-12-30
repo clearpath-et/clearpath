@@ -46,7 +46,7 @@ Every decision writes one row to `audit_log` with who acted (`actor_id`), what h
 | Ask for a re-check | `RECHECK_REQUESTED` | `clearance_step` |
 | Final approval | `REQUEST_FINALIZED` | `clearance_request` |
 
-The decision and its audit row share one transaction. If either one fails, neither is saved. `AuditLogDao` refuses to write outside an open transaction.
+The decision and its audit row share one transaction. If either one fails, neither is saved. `AuditLogDao` refuses to write outside an open transaction. The same transaction also inserts one unread `notifications` row for the student.
 
 See who decided what after testing:
 

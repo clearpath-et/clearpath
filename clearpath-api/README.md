@@ -122,7 +122,7 @@ curl -s -b cookies.txt http://localhost:8080/api/requests/1
 
 `POST /api/auth/login` accepts a university ID or email plus password. On success it sets an HttpOnly cookie with a signed JWT. `GET /api/auth/me` returns id, name, role, department, and office. `POST /api/auth/logout` clears the cookie. A wrong password returns a generic error.
 
-The same auth, role, CORS, and request checks live in [`postman/ClearPath.postman_collection.json`](../postman/ClearPath.postman_collection.json). Import that collection and run the **Auth**, **Security**, **Roles**, **CORS**, **Requests**, and **Reports** folders.
+The same auth, role, CORS, and request checks live in [`postman/ClearPath.postman_collection.json`](../postman/ClearPath.postman_collection.json). Import that collection and run the **Auth**, **Security**, **Roles**, **CORS**, **Requests**, **Notifications**, and **Reports** folders.
 
 Success answers are `{ "success": true, "data": ... }`. Failures are `{ "success": false, "error": "plain message" }` with a real HTTP status.
 
@@ -161,3 +161,5 @@ Every approve, reject, re-check, and final approval (`POST /api/requests/{id}/fi
 Final approval also writes one `certificates` row and one PDF. The verification code looks like `CP-2026-AB12CD` and is unique. The PDF names the student, university ID, request type, and the issue date in both calendars, for example `24 Tahsas 2019 E.C. (2 Jan 2027)`. A ZXing QR code on the page points at `{CLEARPATH_WEB_ORIGIN}/verify/{code}`. The row stores `file_path` as `certificates/{code}.pdf`, plus `issued_by` and `issued_at`. The file itself is written under `CLEARPATH_CERT_DIR`, or under the system temp directory when that variable is unset. If the PDF cannot be written, the certificate row rolls back with the rest of the transaction.
 
 `GET /api/requests/{id}` includes `verificationCode` after the request is completed. `GET /api/certificates/{id}/pdf` sends that PDF. `{id}` is the clearance request id. The owning student and the registrar can download it. Another student gets 404. Office staff, the department head, and the admin get 403. A request that is not completed has no PDF.
+
+When a step is approved, rejected, or sent back for a re-check, and when the registrar finalizes the request, the API inserts one unread notification for that student in the same transaction as the decision. A reject message includes the reason. `GET /api/notifications` returns the signed-in user's newest messages and `unreadCount`. `POST /api/notifications/{id}/read` marks one of that user's notifications as read. Another user gets 404 for someone else's notification.
