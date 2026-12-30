@@ -6,6 +6,7 @@ Departments and offices are the places people belong to. A user is a student, of
 erDiagram
   DEPARTMENTS ||--o{ USERS : "belongs to"
   OFFICES ||--o{ USERS : "works at"
+  USERS ||--o{ PASSWORD_RESET_TOKENS : resets
 
   DEPARTMENTS {
     bigint id PK
@@ -31,8 +32,17 @@ erDiagram
     bigint office_id FK "nullable; office staff and registrar"
     boolean active
   }
+
+  PASSWORD_RESET_TOKENS {
+    bigint id PK
+    bigint user_id FK
+    string token_hash UK
+    datetime expires_at
+    datetime used_at "nullable until the link is used or replaced"
+    datetime created_at
+  }
 ```
 
-`department_id` and `office_id` stay empty when that role does not need them. A disabled user has `active = false` and cannot log in.
+`department_id` and `office_id` stay empty when that role does not need them. A disabled user has `active = false` and cannot log in. A password reset stores only `token_hash`. The raw token is sent in the email link and is never written to this table.
 
 The demo accounts for these roles are loaded by [`db/seed.sql`](../db/seed.sql).

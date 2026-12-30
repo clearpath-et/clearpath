@@ -12,6 +12,8 @@ class AuthPathsTest {
     assertTrue(AuthPaths.isPublic("GET", "/api/health"));
     assertTrue(AuthPaths.isPublic("POST", "/api/auth/register"));
     assertTrue(AuthPaths.isPublic("POST", "/api/auth/login"));
+    assertTrue(AuthPaths.isPublic("POST", "/api/auth/forgot-password"));
+    assertTrue(AuthPaths.isPublic("POST", "/api/auth/reset-password"));
     assertTrue(AuthPaths.isPublic("GET", "/verify/abc123"));
   }
 

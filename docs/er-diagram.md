@@ -62,6 +62,7 @@ erDiagram
   USERS ||--o{ CERTIFICATES : "student"
   USERS ||--o{ CERTIFICATES : "issued by"
   USERS ||--o{ AUDIT_LOG : acts
+  USERS ||--o{ PASSWORD_RESET_TOKENS : resets
 
   DEPARTMENTS {
     bigint id PK
@@ -86,6 +87,15 @@ erDiagram
     bigint department_id FK "nullable"
     bigint office_id FK "nullable"
     boolean active
+  }
+
+  PASSWORD_RESET_TOKENS {
+    bigint id PK
+    bigint user_id FK
+    string token_hash UK
+    datetime expires_at
+    datetime used_at
+    datetime created_at
   }
 
   CLEARANCE_REQUESTS {

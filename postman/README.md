@@ -61,6 +61,18 @@ Open **Step Ownership** and choose **Run folder**. Keep the request order. It ve
 
 Open **Issue 37 - Registrar Final Approval** and choose **Run folder**. Keep the request order. The registrar lists only `READY_FOR_REGISTRAR` requests. Finalize returns `COMPLETED` and a unique code such as `CP-2026-AB12CD`. That call also writes one certificate row and one PDF. A student gets **403** on finalize.
 
+## Run the Password Reset folder
+
+Open **Issue 56 - Password Reset** and choose **Run folder**. Keep the request order. Forgot-password with a missing login returns **400**. An unknown account and a real account both return the same message. A bad reset token returns **400** with a clear message.
+
+## Run the Cancel Request folder
+
+Open **Issue 59 - Cancel Request** and choose **Run folder**. Keep the request order. A student cancels while every step is still `PENDING`, and the request stays in the table as `CANCELLED`. After library approves a later request, cancel returns **409**.
+
+## Run the Office History folder
+
+Open **Issue 61 - Office History** and choose **Run folder**. Keep the request order. Library staff see that student's past library decisions and comments. Dormitory staff opening the same request do not see the library comment.
+
 ## Run the Notifications folder
 
 Open **Issue 42 - Notifications** and choose **Run folder**. Keep the request order. A missing cookie gets **401**. A new student submits a request, library rejects it with a reason, and `GET /api/notifications` returns one unread message that includes that reason. Another student gets **404** when marking that notification as read. The owner can mark it read, and the unread count drops.
@@ -88,6 +100,9 @@ npx newman run postman/ClearPath.postman_collection.json --folder "Step Recheck"
 npx newman run postman/ClearPath.postman_collection.json --folder "Step Ownership" -e postman/ClearPath.local.postman_environment.json
 npx newman run postman/ClearPath.postman_collection.json --folder "Issue 40 - Certificate Download" -e postman/ClearPath.local.postman_environment.json
 npx newman run postman/ClearPath.postman_collection.json --folder "Issue 42 - Notifications" -e postman/ClearPath.local.postman_environment.json
+npx newman run postman/ClearPath.postman_collection.json --folder "Issue 56 - Password Reset" -e postman/ClearPath.local.postman_environment.json
+npx newman run postman/ClearPath.postman_collection.json --folder "Issue 59 - Cancel Request" -e postman/ClearPath.local.postman_environment.json
+npx newman run postman/ClearPath.postman_collection.json --folder "Issue 61 - Office History" -e postman/ClearPath.local.postman_environment.json
 npx newman run postman/ClearPath.postman_collection.json --folder Reports -e postman/ClearPath.local.postman_environment.json
 ```
 
