@@ -33,6 +33,7 @@ const sampleRequest = (
   academicYear: "2026",
   status: "IN_PROGRESS",
   submittedAt: "2026-12-23T10:00:00Z",
+  verificationCode: null,
   steps: [],
   ...overrides,
 });
@@ -182,5 +183,20 @@ describe("readClearanceRequest", () => {
 
     assert.equal(request?.steps[0]?.comment, null);
     assert.equal(request?.steps[0]?.decidedAt, null);
+    assert.equal(request?.verificationCode, null);
+  });
+
+  it("keeps the verification code on a completed request", () => {
+    const request = readClearanceRequest({
+      id: 8,
+      type: "graduation",
+      academicYear: "2026",
+      status: "COMPLETED",
+      submittedAt: "2026-12-24T02:18:58",
+      verificationCode: "CP-2026-AB12CD",
+      steps: [],
+    });
+
+    assert.equal(request?.verificationCode, "CP-2026-AB12CD");
   });
 });
