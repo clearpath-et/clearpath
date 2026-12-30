@@ -61,6 +61,10 @@ Open **Step Ownership** and choose **Run folder**. Keep the request order. It ve
 
 Open **Issue 37 - Registrar Final Approval** and choose **Run folder**. Keep the request order. The registrar lists only `READY_FOR_REGISTRAR` requests. Finalize returns `COMPLETED` and a unique code such as `CP-2026-AB12CD`. That call also writes one certificate row and one PDF. A student gets **403** on finalize.
 
+## Run the Certificate Download folder
+
+Open **Issue 40 - Certificate Download** and choose **Run folder**. Keep the request order. A missing cookie gets **401**. The registrar can download a completed request PDF. The owning student can download the same file and sees the verification code on `GET /api/requests/{id}`. Another student gets **404**. Library staff get **403**. A request that is not complete has no PDF.
+
 ## Run the Reports folder
 
 Open **Reports** and choose **Run folder**. Keep the request order. It checks that a missing cookie returns **401**, and that a student, office staff, and the department head get **403** on `GET /api/admin/reports/summary`. The registrar gets **200** with `total`, `pending`, `rejected`, `completed`, and the pending count for each office, and the admin gets the same numbers. The registrar still gets **403** on `GET /api/admin/offices`.
@@ -78,6 +82,7 @@ npx newman run postman/ClearPath.postman_collection.json --folder Requests -e po
 npx newman run postman/ClearPath.postman_collection.json --folder "Office Steps" -e postman/ClearPath.local.postman_environment.json
 npx newman run postman/ClearPath.postman_collection.json --folder "Step Recheck" -e postman/ClearPath.local.postman_environment.json
 npx newman run postman/ClearPath.postman_collection.json --folder "Step Ownership" -e postman/ClearPath.local.postman_environment.json
+npx newman run postman/ClearPath.postman_collection.json --folder "Issue 40 - Certificate Download" -e postman/ClearPath.local.postman_environment.json
 npx newman run postman/ClearPath.postman_collection.json --folder Reports -e postman/ClearPath.local.postman_environment.json
 ```
 
