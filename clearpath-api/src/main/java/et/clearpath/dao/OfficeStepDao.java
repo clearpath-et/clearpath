@@ -6,6 +6,7 @@ import et.clearpath.model.ClearanceStep;
 import et.clearpath.model.OfficeStepItem;
 import et.clearpath.model.StepDecisionResult;
 import et.clearpath.model.StepReviewer;
+import et.clearpath.util.NotificationMessages;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -28,6 +29,7 @@ public class OfficeStepDao {
   private final AuditLogDao auditLogDao;
   private final DecisionTransaction transaction;
   private final ClearanceStatusDao clearanceStatusDao;
+  private final NotificationDao notificationDao;
 
   public OfficeStepDao() {
     this(new AuditLogDao());
@@ -45,9 +47,18 @@ public class OfficeStepDao {
       AuditLogDao auditLogDao,
       DecisionTransaction transaction,
       ClearanceStatusDao clearanceStatusDao) {
+    this(auditLogDao, transaction, clearanceStatusDao, new NotificationDao());
+  }
+
+  OfficeStepDao(
+      AuditLogDao auditLogDao,
+      DecisionTransaction transaction,
+      ClearanceStatusDao clearanceStatusDao,
+      NotificationDao notificationDao) {
     this.auditLogDao = auditLogDao;
     this.transaction = transaction;
     this.clearanceStatusDao = clearanceStatusDao;
+    this.notificationDao = notificationDao;
   }
 
   public List<OfficeStepItem> findForOffice(long officeId, String status) throws SQLException {
@@ -113,6 +124,11 @@ public class OfficeStepDao {
       updateStep(connection, stepId, step.officeId(), reviewerId, decisionStatus, comment);
       auditLogDao.record(connection, AuditLogEntry.stepDecision(
           decisionStatus, reviewerId, stepId, locked.officeName(), comment));
+      notificationDao.record(
+          connection,
+          locked.studentId(),
+          step.requestId(),
+          decisionMessage(decisionStatus, locked.officeName(), comment));
       String requestStatus = clearanceStatusDao.sync(
           connection, step.requestId(), step.requestStatus());
 
@@ -180,7 +196,7 @@ public class OfficeStepDao {
   private LockedStep lockStep(Connection connection, long stepId) throws SQLException {
     String sql = """
         SELECT s.id, s.request_id, s.office_id, o.name AS office_name, o.type AS office_type,
-               s.status AS step_status, r.status AS request_status,
+               s.status AS step_status, r.status AS request_status, r.student_id,
                u.department_id AS student_department_id
         FROM clearance_steps s
         JOIN offices o ON o.id = s.office_id
@@ -204,7 +220,7 @@ public class OfficeStepDao {
             rows.getString("step_status"),
             rows.getString("request_status"),
             rows.getObject("student_department_id", Long.class));
-        return new LockedStep(step, rows.getString("office_name"));
+        return new LockedStep(step, rows.getString("office_name"), rows.getLong("student_id"));
       }
     }
   }
@@ -269,6 +285,13 @@ public class OfficeStepDao {
         : new StepReviewer(reviewerId, rows.getString("reviewer_name"));
   }
 
+  private static String decisionMessage(String decisionStatus, String officeName, String comment) {
+    if ("REJECTED".equals(decisionStatus)) {
+      return NotificationMessages.rejected(officeName, comment);
+    }
+    return NotificationMessages.approved(officeName);
+  }
+
   private static boolean isActiveRequest(String status) {
     return "SUBMITTED".equals(status)
         || "IN_PROGRESS".equals(status)
@@ -279,7 +302,7 @@ public class OfficeStepDao {
     return value == null ? null : ISO.format(value.toLocalDateTime());
   }
 
-  private record LockedStep(StoredStep step, String officeName) {
+  private record LockedStep(StoredStep step, String officeName, long studentId) {
   }
 
   @FunctionalInterface

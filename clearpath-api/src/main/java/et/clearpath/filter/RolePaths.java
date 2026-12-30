@@ -58,6 +58,12 @@ public final class RolePaths {
     if ("POST".equals(verb) && "/api/auth/logout".equals(path)) {
       return true;
     }
+    if ("GET".equals(verb) && "/api/notifications".equals(path)) {
+      return true;
+    }
+    if ("POST".equals(verb) && path.matches("/api/notifications/[^/]+/read")) {
+      return true;
+    }
     return "GET".equals(verb) && "/api/departments".equals(path);
   }
 

@@ -14,6 +14,8 @@ class RolePathsTest {
       assertTrue(RolePaths.allows(role, "GET", "/api/auth/me"));
       assertTrue(RolePaths.allows(role, "POST", "/api/auth/logout"));
       assertTrue(RolePaths.allows(role, "GET", "/api/departments"));
+      assertTrue(RolePaths.allows(role, "GET", "/api/notifications"));
+      assertTrue(RolePaths.allows(role, "POST", "/api/notifications/9/read"));
     }
   }
 

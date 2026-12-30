@@ -3,6 +3,7 @@ package et.clearpath.dao;
 import et.clearpath.model.AuditLogEntry;
 import et.clearpath.model.ClearanceStep;
 import et.clearpath.model.StepDecisionResult;
+import et.clearpath.util.NotificationMessages;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -25,6 +26,7 @@ public class StepRecheckDao {
   private final AuditLogDao auditLogDao;
   private final DecisionTransaction transaction;
   private final ClearanceStatusDao clearanceStatusDao;
+  private final NotificationDao notificationDao;
 
   public StepRecheckDao() {
     this(new AuditLogDao());
@@ -42,9 +44,18 @@ public class StepRecheckDao {
       AuditLogDao auditLogDao,
       DecisionTransaction transaction,
       ClearanceStatusDao clearanceStatusDao) {
+    this(auditLogDao, transaction, clearanceStatusDao, new NotificationDao());
+  }
+
+  StepRecheckDao(
+      AuditLogDao auditLogDao,
+      DecisionTransaction transaction,
+      ClearanceStatusDao clearanceStatusDao,
+      NotificationDao notificationDao) {
     this.auditLogDao = auditLogDao;
     this.transaction = transaction;
     this.clearanceStatusDao = clearanceStatusDao;
+    this.notificationDao = notificationDao;
   }
 
   public StepDecisionResult requestRecheck(long stepId, long studentId) throws SQLException {
@@ -68,6 +79,11 @@ public class StepRecheckDao {
           connection,
           AuditLogEntry.recheckRequested(
               studentId, stepId, locked.officeName(), locked.previousComment()));
+      notificationDao.record(
+          connection,
+          studentId,
+          locked.requestId(),
+          NotificationMessages.rechecked(locked.officeName()));
       String requestStatus = clearanceStatusDao.sync(
           connection, locked.requestId(), locked.requestStatus());
       ClearanceStep updated = readStep(connection, stepId);
