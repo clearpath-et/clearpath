@@ -42,6 +42,9 @@ public final class RolePaths {
     if (isStudent(verb, clean)) {
       return STUDENT.equals(role);
     }
+    if (isCertificatePdf(verb, clean)) {
+      return STUDENT.equals(role) || REGISTRAR.equals(role);
+    }
     if (isSharedRequest(verb, clean)) {
       return STUDENT.equals(role) || isOfficeRole(role) || REGISTRAR.equals(role);
     }
@@ -100,6 +103,10 @@ public final class RolePaths {
 
   private static boolean isSharedRequest(String verb, String path) {
     return "GET".equals(verb) && path.matches("/api/requests/[^/]+");
+  }
+
+  private static boolean isCertificatePdf(String verb, String path) {
+    return "GET".equals(verb) && path.matches("/api/certificates/[^/]+/pdf");
   }
 
   private static boolean isOfficeRole(String role) {
