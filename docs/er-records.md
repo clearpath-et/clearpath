@@ -48,4 +48,4 @@ erDiagram
   }
 ```
 
-A public check looks up `certificates.verification_code`. Two certificates never share a code.
+A public check looks up `certificates.verification_code`. Two certificates never share a code. Finalize writes one row and one PDF. The QR code on that PDF opens `/verify/{code}`.

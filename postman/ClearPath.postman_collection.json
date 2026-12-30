@@ -2869,7 +2869,8 @@
                   "    pm.expect(body.success).to.eql(true);",
                   "    pm.expect(body.data.status).to.eql('COMPLETED');",
                   "    pm.expect(body.data.completedAt).to.be.a('string');",
-                  "    pm.expect(body.data.verificationCode).to.be.a('string');",
+                  "    pm.expect(body.data.verificationCode).to.match(/^CP-20\\\\d{2}-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/);",
+                  "    pm.collectionVariables.set('verificationCode', body.data.verificationCode);",
                   "  }",
                   "});"
                 ]
