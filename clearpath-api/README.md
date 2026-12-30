@@ -114,13 +114,15 @@ curl -s -b cookies.txt http://localhost:8080/api/requests/1
 
 `CorsFilter` runs first. It allows `http://localhost:3000` and `http://127.0.0.1:3000`, plus any origin listed in `CLEARPATH_WEB_ORIGIN`. It sends credentials so the cookie can go with the request, and answers a browser preflight with 200. A different origin returns 403. Filter order is CORS, then auth, then role.
 
-`AuthFilter` blocks `/api/*` unless the login cookie is valid. Register, login, health, and `GET /verify/*` stay public. A missing, bad, or expired token returns 401.
+`AuthFilter` blocks `/api/*` unless the login cookie is valid. Register, login, forgot-password, reset-password, health, and `GET /verify/*` stay public. A missing, bad, or expired token returns 401.
 
 `RoleFilter` then checks the signed-in role. A student cannot call office, registrar, or admin APIs. The wrong role returns 403. Each role still reaches its own APIs. The service must still check office ownership later.
 
 `POST /api/auth/register` creates a STUDENT and returns the public profile. It never returns the password hash.
 
 `POST /api/auth/login` accepts a university ID or email plus password. On success it sets an HttpOnly cookie with a signed JWT. `GET /api/auth/me` returns id, name, role, department, and office. `POST /api/auth/logout` clears the cookie. A wrong password returns a generic error.
+
+`POST /api/auth/forgot-password` accepts a university ID or email and always answers `If that account exists, we sent a reset link.` The raw token is never stored. The database keeps only a SHA-256 hash, and the link expires after one hour. SMTP settings come from `CLEARPATH_SMTP_*` in `.env.example`. `POST /api/auth/reset-password` accepts that token and a new password of at least 8 characters, stores a BCrypt hash, and then the link stops working. An expired link returns `That reset link has expired. Request a new one.` A reused or unknown link returns `That reset link is not valid. Request a new one.`
 
 The same auth, role, CORS, and request checks live in [`postman/ClearPath.postman_collection.json`](../postman/ClearPath.postman_collection.json). Import that collection and run the **Auth**, **Security**, **Roles**, **CORS**, **Requests**, **Notifications**, and **Reports** folders.
 
@@ -131,6 +133,8 @@ Success answers are `{ "success": true, "data": ... }`. Failures are `{ "success
 `GET /api/offices` lists the offices through the connection pool. It is for office staff and the department head. A student login returns 403.
 
 `GET /api/office/queue` returns up to 100 clearance steps for the signed-in staff member's office. It defaults to `status=PENDING`; `status` can be `PENDING`, `APPROVED`, `REJECTED`, or `ALL`. The optional `search` parameter matches a student's name or university ID. Department heads see only the Department steps for students in their own department. The seed data includes a pending request for `UGR/1001/16` to exercise this queue.
+
+`GET /api/office/history?requestId=` starts from a queue row and returns that student's earlier `APPROVED` and `REJECTED` steps for the staff member's own office, including comments. Library staff do not see dormitory comments. A department head sees only students in their own department.
 
 `GET /api/departments` lists the seed departments. It needs a login cookie.
 
@@ -149,6 +153,8 @@ Compare the numbers with [`db/report-check.sql`](../db/report-check.sql). `Repor
 `EthiopianDate` converts a Gregorian date to the Ethiopian calendar. A certificate PDF should print the issue date with `EthiopianDate.formatCertificateDate`, for example `24 Tahsas 2019 E.C. (2 Jan 2027)`.
 
 `GET /api/requests/mine` returns the signed-in student's requests, newest first, each with its four office steps. `GET /api/requests/{id}` returns one request to the owner. A different student gets 404. Office staff can open a request that has a step for their office. The department head can open a request from their own department. The registrar can open any request. Each step includes office name, status, comment, reviewer name, and decided_at. Reviewer email, phone, and password hash are never returned.
+
+`POST /api/requests/{id}/cancel` lets the owning student cancel while every office step is still `PENDING`. The request row stays and its status becomes `CANCELLED`. After one office approval the call returns 409 with `You can cancel only while every office step is still pending.` Another student gets 404.
 
 `GET /api/office/steps?status=PENDING` lists up to 100 steps for the signed-in `OFFICE_STAFF` office, or for the `DEPARTMENT` steps belonging to a `DEPARTMENT_HEAD`'s own department. `status` defaults to `PENDING` and accepts `PENDING`, `APPROVED`, `REJECTED`, or `ALL`.
 

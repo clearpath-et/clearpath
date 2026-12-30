@@ -23,6 +23,12 @@ public final class AuthPaths {
     if ("POST".equals(verb) && "/api/auth/login".equals(clean)) {
       return true;
     }
+    if ("POST".equals(verb) && "/api/auth/forgot-password".equals(clean)) {
+      return true;
+    }
+    if ("POST".equals(verb) && "/api/auth/reset-password".equals(clean)) {
+      return true;
+    }
     return "GET".equals(verb) && clean.startsWith("/verify/");
   }
 }

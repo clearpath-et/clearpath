@@ -17,6 +17,8 @@ docker run --rm -i -e DATABASE_URL="$CLEARPATH_DB_URL" postgres:16 \
 
 The Neon SQL editor can run the same file. Do not paste the connection string into git.
 
+If the database already has the earlier tables, run `schema.sql` again. `CREATE TABLE IF NOT EXISTS` adds `password_reset_tokens` and leaves the other tables as they are. That table stores `token_hash`, never the raw reset token.
+
 The table diagram is [`docs/er-diagram.md`](../docs/er-diagram.md).
 
 After the schema, load the demo users:

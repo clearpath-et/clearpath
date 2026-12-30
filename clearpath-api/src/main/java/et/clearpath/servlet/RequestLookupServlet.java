@@ -2,6 +2,7 @@ package et.clearpath.servlet;
 
 import et.clearpath.model.ApiException;
 import et.clearpath.model.FinalizeRequestBody;
+import et.clearpath.service.CancelRequestService;
 import et.clearpath.service.ClearanceRequestService;
 import et.clearpath.service.RegistrarService;
 import et.clearpath.util.AuthCookie;
@@ -15,7 +16,7 @@ import java.io.IOException;
 
 /**
  * {@code GET /api/requests/mine}, {@code GET /api/requests/{id}},
- * and {@code POST /api/requests/{id}/finalize}.
+ * {@code POST /api/requests/{id}/cancel}, and {@code POST /api/requests/{id}/finalize}.
  */
 @WebServlet(
     name = "RequestLookupServlet",
@@ -24,6 +25,7 @@ public class RequestLookupServlet extends HttpServlet {
 
   private final ClearanceRequestService requestService = new ClearanceRequestService();
   private final RegistrarService registrarService = new RegistrarService();
+  private final CancelRequestService cancelService = new CancelRequestService();
 
   @Override
   protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -59,6 +61,10 @@ public class RequestLookupServlet extends HttpServlet {
       JsonUtil.writeOk(
           response,
           registrarService.finalizeRequest(AuthCookie.read(request), parts[0], body));
+      return;
+    }
+    if (parts.length == 2 && "cancel".equals(parts[1])) {
+      JsonUtil.writeOk(response, cancelService.cancel(AuthCookie.read(request), parts[0]));
       return;
     }
     throw actionNotFound();
