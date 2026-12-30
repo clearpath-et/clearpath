@@ -34,6 +34,8 @@ After login, each role opens its own home: `/student`, `/office`, `/department`,
 
 A student can open [http://localhost:3000/student/new](http://localhost:3000/student/new) and submit a clearance request. The form posts `type` and `academicYear` to `POST /api/requests` on this same origin. One submit creates the request and four pending office steps.
 
+The registrar opens [http://localhost:3000/registrar](http://localhost:3000/registrar) to see only requests that are ready for final approval. Each row shows the student, the type, the year, and Finalize. Finalize posts `POST /api/requests/{id}/finalize`. After success the row leaves the list.
+
 ## Proxy
 
 `app/api/[...path]/route.ts` forwards `/api/*` to Tomcat and copies cookies both ways:

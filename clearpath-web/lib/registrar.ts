@@ -73,6 +73,33 @@ export function applyFinalizeToQueue(
   );
 }
 
+export function isReadyForFinalApproval(item: RegistrarQueueItem): boolean {
+  return (
+    item.status === "READY_FOR_REGISTRAR" &&
+    item.totalSteps >= 4 &&
+    item.approvedSteps === item.totalSteps
+  );
+}
+
+export function readyRegistrarQueue(entries: RegistrarQueueItem[]): RegistrarQueueItem[] {
+  return entries.filter(isReadyForFinalApproval);
+}
+
+export function removeReadyRequest(
+  entries: RegistrarQueueItem[],
+  requestId: number,
+): RegistrarQueueItem[] {
+  return entries.filter((entry) => entry.requestId !== requestId);
+}
+
+export async function loadReadyRegistrarQueue(
+  fetchImpl: typeof fetch = fetch,
+): Promise<RegistrarQueueResponse> {
+  const result = await loadRegistrarRequests("", "READY_FOR_REGISTRAR", fetchImpl);
+  if (!result.ok) return result;
+  return { ok: true, entries: readyRegistrarQueue(result.entries) };
+}
+
 export async function loadRegistrarRequests(
   search: string,
   status: RegistrarQueueStatus,

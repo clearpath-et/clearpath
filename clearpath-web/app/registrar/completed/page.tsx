@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { RegistrarQueue } from "@/components/registrar/registrar-queue";
+import { CompletedClearances } from "@/components/registrar/completed-clearances";
 
 export const metadata: Metadata = {
   title: "Completed clearances — ClearPath",
@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 export const instant = false;
 
 export default function RegistrarCompletedPage() {
-  return <RegistrarQueue initialStatus="COMPLETED" />;
+  return <CompletedClearances />;
 }
