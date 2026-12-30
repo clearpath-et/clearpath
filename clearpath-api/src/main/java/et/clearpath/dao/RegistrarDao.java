@@ -7,6 +7,7 @@ import et.clearpath.model.FinalizeResult;
 import et.clearpath.model.RegistrarQueueItem;
 import et.clearpath.service.CertificatePdfWriter;
 import et.clearpath.util.CertificateCodes;
+import et.clearpath.util.NotificationMessages;
 
 import java.io.IOException;
 import java.sql.Connection;
@@ -31,6 +32,7 @@ public class RegistrarDao {
   private final AuditLogDao auditLogDao;
   private final DecisionTransaction transaction;
   private final CertificatePdfWriter pdfWriter;
+  private final NotificationDao notificationDao;
 
   public RegistrarDao() {
     this(new AuditLogDao());
@@ -46,9 +48,18 @@ public class RegistrarDao {
 
   RegistrarDao(
       AuditLogDao auditLogDao, DecisionTransaction transaction, CertificatePdfWriter pdfWriter) {
+    this(auditLogDao, transaction, pdfWriter, new NotificationDao());
+  }
+
+  RegistrarDao(
+      AuditLogDao auditLogDao,
+      DecisionTransaction transaction,
+      CertificatePdfWriter pdfWriter,
+      NotificationDao notificationDao) {
     this.auditLogDao = auditLogDao;
     this.transaction = transaction;
     this.pdfWriter = pdfWriter;
+    this.notificationDao = notificationDao;
   }
 
   public List<RegistrarQueueItem> listRequests(String search, String status) throws SQLException {
@@ -137,6 +148,11 @@ public class RegistrarDao {
           connection, requestId, locked.studentId(), locked.academicYear(), registrarId);
       auditLogDao.record(
           connection, AuditLogEntry.requestFinalized(registrarId, requestId, note));
+      notificationDao.record(
+          connection,
+          locked.studentId(),
+          requestId,
+          NotificationMessages.completed(cert.verificationCode()));
       writeCertificatePdf(locked, cert);
       return new FinalizeResult(
           requestId, "COMPLETED", completedAt, cert.verificationCode(), cert.issuedAt());
