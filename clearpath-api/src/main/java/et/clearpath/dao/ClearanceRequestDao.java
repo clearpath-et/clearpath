@@ -259,9 +259,10 @@ public class ClearanceRequestDao {
 
   private ClearanceRequest readRequest(Connection connection, long requestId) throws SQLException {
     String requestSql = """
-        SELECT id, type, academic_year, status, submitted_at
-        FROM clearance_requests
-        WHERE id = ?
+        SELECT r.id, r.type, r.academic_year, r.status, r.submitted_at, c.verification_code
+        FROM clearance_requests r
+        LEFT JOIN certificates c ON c.request_id = r.id
+        WHERE r.id = ?
         """;
     try (PreparedStatement statement = connection.prepareStatement(requestSql)) {
       statement.setLong(1, requestId);
@@ -275,7 +276,8 @@ public class ClearanceRequestDao {
             rows.getString("academic_year"),
             rows.getString("status"),
             formatTime(rows.getTimestamp("submitted_at")),
-            readSteps(connection, requestId));
+            readSteps(connection, requestId),
+            rows.getString("verification_code"));
       }
     }
   }
