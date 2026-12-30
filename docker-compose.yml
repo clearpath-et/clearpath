@@ -10,6 +10,13 @@ services:
     environment:
       CLEARPATH_WEB_ORIGIN: ${CLEARPATH_WEB_ORIGIN:-http://localhost:3000}
       CLEARPATH_CERT_DIR: /var/clearpath/certificates
+      CLEARPATH_SMTP_HOST: ${CLEARPATH_SMTP_HOST:-}
+      CLEARPATH_SMTP_PORT: ${CLEARPATH_SMTP_PORT:-587}
+      CLEARPATH_SMTP_USER: ${CLEARPATH_SMTP_USER:-}
+      CLEARPATH_SMTP_PASSWORD: ${CLEARPATH_SMTP_PASSWORD:-}
+      CLEARPATH_SMTP_FROM: ${CLEARPATH_SMTP_FROM:-noreply@clearpath.local}
+      CLEARPATH_SMTP_STARTTLS: ${CLEARPATH_SMTP_STARTTLS:-true}
+      CLEARPATH_MAIL_DEBUG: ${CLEARPATH_MAIL_DEBUG:-false}
     ports:
       - "${API_HOST_PORT:-8080}:8080"
     restart: unless-stopped
