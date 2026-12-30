@@ -54,6 +54,7 @@ export type ClearanceRequestView = {
   academicYear: string;
   status: string;
   submittedAt: string | null;
+  verificationCode: string | null;
   steps: ClearanceStepView[];
 };
 
@@ -401,6 +402,7 @@ export function readClearanceRequest(value: unknown): ClearanceRequestView | nul
     academicYear: data.academicYear,
     status: data.status,
     submittedAt: typeof data.submittedAt === "string" ? data.submittedAt : null,
+    verificationCode: readNullableString(data.verificationCode),
     steps,
   };
 }
