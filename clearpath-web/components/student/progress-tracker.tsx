@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CertificateDownload } from "@/components/student/certificate-download";
 import { RequestSteps } from "@/components/student/request-steps";
 import { formatBothCalendars } from "@/lib/ethiopianDate";
 import {
@@ -37,6 +38,12 @@ export function ProgressTracker({
       </header>
 
       <RequestSteps request={request} onRechecked={onRechecked} />
+
+      <CertificateDownload
+        requestId={request.id}
+        status={request.status}
+        verificationCode={request.verificationCode}
+      />
 
       {others.length > 0 ? (
         <div className="border-t border-line pt-4">

@@ -36,6 +36,8 @@ A student can open [http://localhost:3000/student/new](http://localhost:3000/stu
 
 The registrar opens [http://localhost:3000/registrar](http://localhost:3000/registrar) to see only requests that are ready for final approval. Each row shows the student, the type, the year, and Finalize. Finalize posts `POST /api/requests/{id}/finalize`. After success the row leaves the list.
 
+When a request is `COMPLETED`, the student sees the verification code and **Download certificate**. The button calls `GET /api/certificates/{id}/pdf` as the owner. A request that is still open does not show that button. The registrar can download the same PDF from completed clearances.
+
 ## Proxy
 
 `app/api/[...path]/route.ts` forwards `/api/*` to Tomcat and copies cookies both ways:

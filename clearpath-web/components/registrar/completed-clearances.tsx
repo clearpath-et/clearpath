@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { downloadCertificatePdf } from "@/lib/certificate";
 import { formatCertificateDate } from "@/lib/ethiopianDate";
 import { loadRegistrarRequests, type RegistrarQueueItem } from "@/lib/registrar";
 import { requestTypeLabel } from "@/lib/request";
@@ -13,6 +14,8 @@ export function CompletedClearances() {
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
+  const [downloadingId, setDownloadingId] = useState<number | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -40,6 +43,16 @@ export function CompletedClearances() {
     setReloadCount((count) => count + 1);
   }
 
+  async function downloadRow(entry: RegistrarQueueItem) {
+    setDownloadingId(entry.requestId);
+    setDownloadError(null);
+    const result = await downloadCertificatePdf(entry.requestId, entry.verificationCode);
+    setDownloadingId(null);
+    if (!result.ok) {
+      setDownloadError(result.message);
+    }
+  }
+
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-5">
       <header>
@@ -60,7 +73,15 @@ export function CompletedClearances() {
           detail={errorMessage}
           action={<Button onClick={retryLoad}>Try again</Button>}
         />
-      ) : entries.length === 0 ? (
+      ) : null}
+
+      {downloadError ? (
+        <p className="text-sm text-rejected" role="alert">
+          {downloadError}
+        </p>
+      ) : null}
+
+      {loading || errorMessage ? null : entries.length === 0 ? (
         <EmptyState
           title="No completed clearances yet"
           detail="A request moves here after the registrar finalizes it."
@@ -82,6 +103,19 @@ export function CompletedClearances() {
                 <p className="mt-1 text-sm text-muted">
                   {formatCertificateDate(entry.completedAt) ?? entry.completedAt}
                 </p>
+              ) : null}
+              {entry.verificationCode ? (
+                <div className="mt-3">
+                  <Button
+                    variant="secondary"
+                    disabled={downloadingId === entry.requestId}
+                    onClick={() => {
+                      void downloadRow(entry);
+                    }}
+                  >
+                    {downloadingId === entry.requestId ? "Downloading..." : "Download certificate"}
+                  </Button>
+                </div>
               ) : null}
             </li>
           ))}

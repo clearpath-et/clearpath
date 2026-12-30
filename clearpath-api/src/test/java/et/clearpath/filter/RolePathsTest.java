@@ -32,6 +32,7 @@ class RolePathsTest {
     assertTrue(RolePaths.allows("STUDENT", "POST", "/api/requests"));
     assertTrue(RolePaths.allows("STUDENT", "GET", "/api/requests/mine"));
     assertTrue(RolePaths.allows("STUDENT", "GET", "/api/requests/12"));
+    assertTrue(RolePaths.allows("STUDENT", "GET", "/api/certificates/12/pdf"));
     assertTrue(RolePaths.allows("STUDENT", "POST", "/api/steps/4/recheck"));
     assertFalse(RolePaths.allows("STUDENT", "GET", "/api/steps/4/recheck"));
     assertFalse(RolePaths.allows("STUDENT", "POST", "/api/steps/4/reject"));
@@ -42,7 +43,11 @@ class RolePathsTest {
     assertTrue(RolePaths.allows("OFFICE_STAFF", "GET", "/api/requests/12"));
     assertTrue(RolePaths.allows("DEPARTMENT_HEAD", "GET", "/api/requests/12"));
     assertTrue(RolePaths.allows("REGISTRAR", "GET", "/api/requests/12"));
+    assertTrue(RolePaths.allows("REGISTRAR", "GET", "/api/certificates/12/pdf"));
     assertFalse(RolePaths.allows("ADMIN", "GET", "/api/requests/12"));
+    assertFalse(RolePaths.allows("ADMIN", "GET", "/api/certificates/12/pdf"));
+    assertFalse(RolePaths.allows("OFFICE_STAFF", "GET", "/api/certificates/12/pdf"));
+    assertFalse(RolePaths.allows("DEPARTMENT_HEAD", "GET", "/api/certificates/12/pdf"));
   }
 
   @Test

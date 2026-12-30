@@ -15,6 +15,7 @@ const sampleRequest = (): ClearanceRequestView => ({
   academicYear: "2026",
   status: "IN_PROGRESS",
   submittedAt: "2026-12-25T09:00:00",
+  verificationCode: null,
   steps: [
     {
       id: 10,

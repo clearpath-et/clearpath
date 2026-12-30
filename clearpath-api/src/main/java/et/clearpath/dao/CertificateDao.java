@@ -1,0 +1,66 @@
+package et.clearpath.dao;
+
+import et.clearpath.config.DbConfig;
+import et.clearpath.service.CertificatePdfWriter;
+import et.clearpath.util.CertificateCodes;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+
+/**
+ * Loads one issued certificate and the PDF written for it.
+ */
+public class CertificateDao {
+
+  private final CertificatePdfWriter pdfWriter;
+
+  public CertificateDao() {
+    this(CertificatePdfWriter.fromEnvironment());
+  }
+
+  CertificateDao(CertificatePdfWriter pdfWriter) {
+    this.pdfWriter = pdfWriter;
+  }
+
+  public StoredCertificate findByRequestId(long requestId) throws SQLException {
+    String sql = """
+        SELECT c.student_id, c.verification_code, r.status
+        FROM certificates c
+        JOIN clearance_requests r ON r.id = c.request_id
+        WHERE c.request_id = ?
+        """;
+    try (Connection connection = DbConfig.getConnection();
+         PreparedStatement statement = connection.prepareStatement(sql)) {
+      statement.setLong(1, requestId);
+      try (ResultSet rows = statement.executeQuery()) {
+        if (!rows.next()) {
+          return null;
+        }
+        return new StoredCertificate(
+            rows.getLong("student_id"),
+            rows.getString("verification_code"),
+            rows.getString("status"));
+      }
+    }
+  }
+
+  public byte[] readPdf(String verificationCode) throws IOException {
+    if (!CertificateCodes.isValid(verificationCode)) {
+      return null;
+    }
+    Path directory = pdfWriter.directory().toAbsolutePath().normalize();
+    Path file = directory.resolve(verificationCode + ".pdf").normalize();
+    if (!file.startsWith(directory) || !Files.isRegularFile(file)) {
+      return null;
+    }
+    return Files.readAllBytes(file);
+  }
+
+  public record StoredCertificate(long studentId, String verificationCode, String requestStatus) {
+  }
+}

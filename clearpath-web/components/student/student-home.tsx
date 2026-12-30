@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { CertificateDownload } from "@/components/student/certificate-download";
 import { RequestSteps } from "@/components/student/request-steps";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { canDownloadCertificate } from "@/lib/certificate";
 import {
   findCurrentRequest,
   formatRequestStatus,
@@ -170,6 +172,15 @@ function CurrentRequest({ request }: { request: ClearanceRequestView }) {
       <div className="mt-4">
         <RequestSteps request={request} />
       </div>
+      {canDownloadCertificate(request.status, request.verificationCode) ? (
+        <div className="mt-5">
+          <CertificateDownload
+            requestId={request.id}
+            status={request.status}
+            verificationCode={request.verificationCode}
+          />
+        </div>
+      ) : null}
       <div className="mt-5">
         <Link
           href={requestHref(request.id)}
