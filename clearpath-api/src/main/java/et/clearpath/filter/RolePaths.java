@@ -73,7 +73,9 @@ public final class RolePaths {
   }
 
   private static boolean isReportSummary(String verb, String path) {
-    return "GET".equals(verb) && "/api/admin/reports/summary".equals(path);
+    return "GET".equals(verb)
+        && ("/api/admin/reports/summary".equals(path)
+            || "/api/admin/reports/summary.csv".equals(path));
   }
 
   private static boolean isAdmin(String path) {
