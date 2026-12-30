@@ -114,7 +114,7 @@ curl -s -b cookies.txt http://localhost:8080/api/requests/1
 
 `CorsFilter` runs first. It allows `http://localhost:3000` and `http://127.0.0.1:3000`, plus any origin listed in `CLEARPATH_WEB_ORIGIN`. It sends credentials so the cookie can go with the request, and answers a browser preflight with 200. A different origin returns 403. Filter order is CORS, then auth, then role.
 
-`AuthFilter` blocks `/api/*` unless the login cookie is valid. Register, login, forgot-password, reset-password, health, and `GET /verify/*` stay public. A missing, bad, or expired token returns 401.
+`AuthFilter` blocks `/api/*` unless the login cookie is valid. Register, login, forgot-password, reset-password, health, `GET /api/verify/{code}`, and `GET /verify/*` stay public. A missing, bad, or expired token returns 401.
 
 `RoleFilter` then checks the signed-in role. A student cannot call office, registrar, or admin APIs. The wrong role returns 403. Each role still reaches its own APIs. The service must still check office ownership later.
 
@@ -148,6 +148,8 @@ Success answers are `{ "success": true, "data": ... }`. Failures are `{ "success
 
 Compare the numbers with [`db/report-check.sql`](../db/report-check.sql). `ReportDaoPostgresTest` runs that comparison on a real Postgres when `CLEARPATH_TEST_DB_URL` is set to a JDBC URL, along with `CLEARPATH_TEST_DB_USER` and `CLEARPATH_TEST_DB_PASSWORD`. CI runs it on every pull request.
 
+`GET /api/admin/reports/summary.csv` downloads the same counts as a CSV file. `ADMIN` and `REGISTRAR` can download it. The file starts with a UTF-8 BOM and uses Windows line endings so Excel opens the columns. Students, office staff, and department heads get `403`.
+
 `POST /api/requests` is for a signed-in student. The body is `type` (`semester-end`, `graduation`, or `withdrawal`) and `academicYear` (four digits, like `2026`). One call creates the request and four `PENDING` steps: Library, Dormitory, Cafeteria, and Department. The request is marked `SUBMITTED`, then `IN_PROGRESS`. Registrar is not a step yet. A second active request for the same student and academic year returns 409. If any insert fails, the whole transaction rolls back.
 
 `EthiopianDate` converts a Gregorian date to the Ethiopian calendar. A certificate PDF should print the issue date with `EthiopianDate.formatCertificateDate`, for example `24 Tahsas 2019 E.C. (2 Jan 2027)`.
@@ -168,4 +170,8 @@ Final approval also writes one `certificates` row and one PDF. The verification 
 
 `GET /api/requests/{id}` includes `verificationCode` after the request is completed. `GET /api/certificates/{id}/pdf` sends that PDF. `{id}` is the clearance request id. The owning student and the registrar can download it. Another student gets 404. Office staff, the department head, and the admin get 403. A request that is not completed has no PDF.
 
+`GET /api/verify/{code}` is public. A real code returns `valid: true`, the student name, and the issue date. A missing, malformed, or near-miss code returns `valid: false` with no name and no date. The check looks up the exact code only.
+
 When a step is approved, rejected, or sent back for a re-check, and when the registrar finalizes the request, the API inserts one unread notification for that student in the same transaction as the decision. A reject message includes the reason. `GET /api/notifications` returns the signed-in user's newest messages and `unreadCount`. `POST /api/notifications/{id}/read` marks one of that user's notifications as read. Another user gets 404 for someone else's notification.
+
+`GET /api/admin/users`, `POST /api/admin/users`, `PUT /api/admin/users/{id}`, and `POST /api/admin/users/{id}/disable` are for `ADMIN`. Create and edit can set role, department, and office. Library staff must be tied to the Library office. Disable sets `active` to false, and that user cannot log in. The last active admin cannot be disabled or moved off the admin role. Responses never include the password hash. A non-admin gets `403`.
