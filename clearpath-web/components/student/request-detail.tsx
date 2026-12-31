@@ -79,7 +79,7 @@ export function RequestDetail({ requestId }: { requestId: string }) {
             href="/student/requests"
             className="inline-flex min-h-11 items-center rounded-full px-5 text-sm font-medium text-primary hover:underline"
           >
-            Back to tracker
+            Back to history
           </Link>
         }
       />
@@ -95,7 +95,7 @@ export function RequestDetail({ requestId }: { requestId: string }) {
             href="/student/requests"
             className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-white hover:bg-primary/90"
           >
-            Back to tracker
+            Back to history
           </Link>
           <Link
             href="/student"

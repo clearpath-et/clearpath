@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-noto), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-noto), var(--font-noto-ethiopic), ui-sans-serif, system-ui, sans-serif;
   --color-primary: #1d4ed8;
   --color-approved: #15803d;
   --color-pending: #b45309;

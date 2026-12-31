@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useAuth } from "@/components/auth/auth-provider";
+import { LanguageToggle } from "@/components/i18n/language-toggle";
 import { homeForRole } from "@/lib/auth";
 
 export function VerifyShell({ children }: { children: React.ReactNode }) {
@@ -27,18 +28,21 @@ export function VerifyShell({ children }: { children: React.ReactNode }) {
             </span>
             <span className="text-2xl font-semibold leading-none tracking-tight">ClearPath</span>
           </Link>
-          {signedIn ? (
-            <Link
-              href={homeForRole(user.role)}
-              className="text-sm font-medium text-primary hover:underline"
-            >
-              Back
-            </Link>
-          ) : (
-            <Link href="/login" className="text-sm font-medium text-primary hover:underline">
-              Log in
-            </Link>
-          )}
+          <div className="flex items-center gap-3">
+            <LanguageToggle />
+            {signedIn ? (
+              <Link
+                href={homeForRole(user.role)}
+                className="text-sm font-medium text-primary hover:underline"
+              >
+                Back
+              </Link>
+            ) : (
+              <Link href="/login" className="text-sm font-medium text-primary hover:underline">
+                Log in
+              </Link>
+            )}
+          </div>
         </header>
 
         {children}

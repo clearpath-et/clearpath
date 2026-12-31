@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useLanguage } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import { formatBothCalendars } from "@/lib/ethiopianDate";
+import { officeLabel, statusLabel } from "@/lib/i18n";
 import {
   stepBadgeStatus,
   stepCommentText,
-  stepStatusLabel,
   type ClearanceRequestView,
 } from "@/lib/request";
 import {
@@ -40,6 +41,7 @@ export function RequestSteps({
   request: ClearanceRequestView;
   onRechecked?: (officeName: string, recheck: RecheckedStep) => void;
 }) {
+  const { locale } = useLanguage();
   const [pendingStepId, setPendingStepId] = useState<number | null>(null);
   const [stepErrors, setStepErrors] = useState<Record<number, string>>({});
 
@@ -75,6 +77,7 @@ export function RequestSteps({
     <ol aria-label="Office progress" className="flex flex-col">
       {request.steps.map((step, index) => {
         const tone = stepBadgeStatus(step.status);
+        const officeName = officeLabel(locale, step.officeType, step.officeName);
         const last = index === request.steps.length - 1;
         const comment = stepCommentText(step);
         const decided = formatBothCalendars(step.decidedAt);
@@ -101,8 +104,8 @@ export function RequestSteps({
 
             <div className={`min-w-0 ${last ? "pb-0" : "pb-5"}`}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <p className="text-base font-semibold tracking-tight text-ink">{step.officeName}</p>
-                <p className={`text-sm font-medium ${LABEL[tone]}`}>{stepStatusLabel(step.status)}</p>
+                <p className="text-base font-semibold tracking-tight text-ink">{officeName}</p>
+                <p className={`text-sm font-medium ${LABEL[tone]}`}>{statusLabel(locale, tone)}</p>
               </div>
 
               {tone === "rejected" ? (
@@ -114,13 +117,13 @@ export function RequestSteps({
                   {showRecheck ? (
                     <div className="mt-3 flex flex-col gap-2.5 border-t border-rejected/15 pt-3 sm:flex-row sm:items-center sm:justify-between">
                       <p className="text-xs leading-relaxed text-muted">
-                        Resolved this issue? Send only {step.officeName} back for review.
+                        Resolved this issue? Send only {officeName} back for review.
                       </p>
                       <Button
                         variant="secondary"
                         disabled={pendingStepId !== null}
-                        onClick={() => void handleRecheck(step.id, step.officeName)}
-                        aria-label={`Request re-check for ${step.officeName}`}
+                        onClick={() => void handleRecheck(step.id, officeName)}
+                        aria-label={`Request re-check for ${officeName}`}
                         className="w-full shrink-0 border-rejected/30 text-rejected hover:bg-rejected hover:text-white focus-visible:outline-rejected sm:w-auto"
                       >
                         {isSending ? "Sending..." : "Request re-check"}

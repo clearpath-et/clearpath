@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { GuestOnly } from "@/components/auth/guest-only";
 import { RegisterForm } from "@/components/auth/register-form";
+import { LanguageToggle } from "@/components/i18n/language-toggle";
 
 export const metadata: Metadata = {
   title: "Create account — ClearPath",
@@ -30,9 +31,12 @@ export default function RegisterPage() {
             </span>
             <span className="text-2xl font-semibold leading-none tracking-tight">ClearPath</span>
           </Link>
-          <Link href="/login" className="text-sm font-medium text-primary hover:underline">
-            Log in
-          </Link>
+          <div className="flex items-center gap-3">
+            <LanguageToggle />
+            <Link href="/login" className="text-sm font-medium text-primary hover:underline">
+              Log in
+            </Link>
+          </div>
         </header>
 
         <GuestOnly>

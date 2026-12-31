@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { LanguageToggle } from "@/components/i18n/language-toggle";
+import { useLanguage } from "@/components/i18n/language-provider";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -22,13 +24,14 @@ export function RoleShell({ children }: RoleShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
+  const { locale, t } = useLanguage();
   const [loggingOut, setLoggingOut] = useState(false);
 
   if (!user) {
     return null;
   }
 
-  const roleLabel = formatRoleLabel(user);
+  const roleLabel = formatRoleLabel(user, locale);
   const personName = user.name;
   const navItems = getNavItemsForRole(user.role);
   const showSidebar = hasDesktopSidebar(user.role);
@@ -70,6 +73,7 @@ export function RoleShell({ children }: RoleShellProps) {
 
           <div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
             {user.role === "STUDENT" ? <NotificationBell /> : null}
+            <LanguageToggle />
             <span
               className="hidden max-w-[140px] truncate text-sm font-medium text-ink sm:inline sm:max-w-[200px]"
               title={personName}
@@ -82,7 +86,7 @@ export function RoleShell({ children }: RoleShellProps) {
               disabled={loggingOut}
               className="px-3 text-xs sm:px-5 sm:text-sm"
             >
-              {loggingOut ? "Logging out..." : "Log out"}
+              {loggingOut ? t("action.loggingOut") : t("action.logout")}
             </Button>
           </div>
         </div>
@@ -104,13 +108,18 @@ export function RoleShell({ children }: RoleShellProps) {
               <Card className="p-3">
                 <ul className="flex flex-wrap gap-2">
                   {navItems.map((item) => (
-                    <NavLink key={item.href} href={item.href} label={item.label} pathname={pathname} />
+                    <NavLink
+                      key={item.href}
+                      href={item.href}
+                      label={t(item.key)}
+                      pathname={pathname}
+                    />
                   ))}
                 </ul>
               </Card>
             </nav>
 
-            <aside aria-label={`${roleLabel} sidebar`} className="hidden lg:block">
+            <aside aria-label={`${roleLabel} navigation`} className="hidden lg:block">
               <Card className="sticky top-6 p-3">
                 <p className="px-3 py-2 text-xs font-medium tracking-[0.18em] text-muted uppercase">
                   {roleLabel}
@@ -121,7 +130,7 @@ export function RoleShell({ children }: RoleShellProps) {
                       <NavLink
                         key={item.href}
                         href={item.href}
-                        label={item.label}
+                        label={t(item.key)}
                         pathname={pathname}
                         stacked
                       />
@@ -136,7 +145,12 @@ export function RoleShell({ children }: RoleShellProps) {
             <Card className="p-3">
               <ul className="flex flex-wrap gap-2">
                 {navItems.map((item) => (
-                  <NavLink key={item.href} href={item.href} label={item.label} pathname={pathname} />
+                  <NavLink
+                    key={item.href}
+                    href={item.href}
+                    label={t(item.key)}
+                    pathname={pathname}
+                  />
                 ))}
               </ul>
             </Card>

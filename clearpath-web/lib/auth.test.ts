@@ -56,6 +56,15 @@ describe("pathAllowedForRole", () => {
     assert.equal(isProtectedPath("/verify/CP-2026-AB12CD"), false);
     assert.equal(pathAllowedForRole("STUDENT", "/verify/CP-2026-AB12CD"), true);
   });
+
+  it("lets every signed-in role open the account page", () => {
+    assert.equal(isProtectedPath("/account"), true);
+    assert.equal(pathAllowedForRole("STUDENT", "/account"), true);
+    assert.equal(pathAllowedForRole("OFFICE_STAFF", "/account"), true);
+    assert.equal(pathAllowedForRole("DEPARTMENT_HEAD", "/account"), true);
+    assert.equal(pathAllowedForRole("REGISTRAR", "/account"), true);
+    assert.equal(pathAllowedForRole("ADMIN", "/account"), true);
+  });
 });
 
 describe("guardDecision", () => {

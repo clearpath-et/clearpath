@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { RequestTracker } from "@/components/student/request-tracker";
+import { RequestHistory } from "@/components/student/request-history";
 
 export const metadata: Metadata = {
-  title: "Tracker — ClearPath",
-  description: "See which office is waiting, approved, or blocking your clearance.",
+  title: "History — ClearPath",
+  description: "See this year’s request and older clearance requests.",
 };
 
 export const instant = false;
 
 export default function StudentRequestsPage() {
-  return <RequestTracker />;
+  return <RequestHistory />;
 }
