@@ -22,7 +22,11 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-The home page calls `GET /api/health` and shows **ok** or **not ok**. That request stays on port 3000. Page code does not call port 8080.
+The landing page explains ClearPath in one screen, with **Log in** and a small certificate check. **How it works** is submit, offices decide, then the registrar issues a certificate.
+
+[http://localhost:3000/health](http://localhost:3000/health) calls `GET /api/health` and shows **ok** or **not ok**. That request stays on port 3000. Page code does not call port 8080.
+
+The top bar has an English / Amharic switch. It translates navigation labels, Pending / Approved / Rejected, and the office names. English is the default. The choice is stored on the device.
 
 Open [http://localhost:3000/ui](http://localhost:3000/ui) to see the shared buttons, cards, badges, modal, toast, skeleton, and empty state.
 
@@ -33,6 +37,10 @@ Open [http://localhost:3000/login](http://localhost:3000/login) to sign in with 
 After login, each role opens its own home: `/student`, `/office`, `/department`, `/registrar`, or `/admin`. A signed-out visitor who opens one of those URLs goes to login. A student who opens `/admin` goes back to `/student`. Refresh keeps a valid session. Log out returns to the login page.
 
 A student can open [http://localhost:3000/student/new](http://localhost:3000/student/new) and submit a clearance request. The form posts `type` and `academicYear` to `POST /api/requests` on this same origin. One submit creates the request and one pending step for every office except Registrar.
+
+A student opens [http://localhost:3000/student/requests](http://localhost:3000/student/requests) to see every request from `GET /api/requests/mine`, with type, year, status, and date. The current request is marked. Opening a row goes to the progress tracker. Another student cannot open that history.
+
+Any signed-in user opens [http://localhost:3000/account](http://localhost:3000/account) to change a password. The form needs the current password, a new password, and a matching confirm field. Submit stays off until the two new values match. The page posts `POST /api/auth/change-password` and keeps the session.
 
 The registrar opens [http://localhost:3000/registrar](http://localhost:3000/registrar) to see only requests that are ready for final approval. Each row shows the student, the type, the year, and Finalize. Finalize posts `POST /api/requests/{id}/finalize`. After success the row leaves the list.
 

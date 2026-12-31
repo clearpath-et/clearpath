@@ -40,6 +40,10 @@ const PATH_ROLES: { prefix: string; roles: UserRole[] }[] = [
   { prefix: "/department", roles: ["DEPARTMENT_HEAD"] },
   { prefix: "/registrar", roles: ["REGISTRAR"] },
   { prefix: "/admin", roles: ["ADMIN"] },
+  {
+    prefix: "/account",
+    roles: ["STUDENT", "OFFICE_STAFF", "DEPARTMENT_HEAD", "REGISTRAR", "ADMIN"],
+  },
 ];
 
 export function isUserRole(value: unknown): value is UserRole {

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { GuestOnly } from "@/components/auth/guest-only";
 import { LoginForm } from "@/components/auth/login-form";
+import { LanguageToggle } from "@/components/i18n/language-toggle";
 import { Card } from "@/components/ui/card";
 
 export const metadata: Metadata = {
@@ -32,9 +33,12 @@ export default function LoginPage() {
             </span>
             <span className="text-2xl font-semibold leading-none tracking-tight">ClearPath</span>
           </Link>
-          <Link href="/register" className="text-sm font-medium text-primary hover:underline">
-            Register
-          </Link>
+          <div className="flex items-center gap-3">
+            <LanguageToggle />
+            <Link href="/register" className="text-sm font-medium text-primary hover:underline">
+              Register
+            </Link>
+          </div>
         </header>
 
         <GuestOnly>

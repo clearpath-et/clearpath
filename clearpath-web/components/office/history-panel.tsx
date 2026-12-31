@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useLanguage } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatBothCalendars } from "@/lib/ethiopianDate";
+import { officeLabel, statusLabel } from "@/lib/i18n";
 import { loadOfficeQueue, type OfficeQueueEntry } from "@/lib/office-queue";
 import {
   decidedQueueEntries,
@@ -17,6 +19,7 @@ import { requestTypeLabel } from "@/lib/request";
 type Phase = "loading" | "ready" | "error";
 
 export function HistoryPanel() {
+  const { locale } = useLanguage();
   const [attempt, setAttempt] = useState(0);
   const [phase, setPhase] = useState<Phase>("loading");
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -201,7 +204,7 @@ export function HistoryPanel() {
         ) : history ? (
           <div>
             <p className="text-xs font-medium tracking-[0.22em] text-primary uppercase">
-              {history.officeName}
+              {officeLabel(locale, null, history.officeName)}
             </p>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight">{history.studentName}</h2>
             <p className="mt-1 text-sm text-muted">{history.universityId}</p>
@@ -221,7 +224,7 @@ export function HistoryPanel() {
                       }`}
                     >
                       <p className="text-sm font-semibold text-ink">
-                        {decision.status === "APPROVED" ? "Approved" : "Rejected"} ·{" "}
+                        {statusLabel(locale, decision.status === "APPROVED" ? "approved" : "rejected")} ·{" "}
                         {requestTypeLabel(decision.requestType)} {decision.academicYear}
                       </p>
                       {decision.comment ? (

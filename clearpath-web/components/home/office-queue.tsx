@@ -2,12 +2,14 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { useLanguage } from "@/components/i18n/language-provider";
 import { StepDecisionDialog } from "@/components/home/step-decision-dialog";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge, type RequestStatus } from "@/components/ui/status-badge";
 import { Toast } from "@/components/ui/toast";
+import { officeLabel } from "@/lib/i18n";
 import { formatSubmittedAt, requestTypeLabel } from "@/lib/request";
 import {
   loadOfficeQueue,
@@ -34,6 +36,7 @@ type QueueToast = {
 
 export function OfficeQueue() {
   const { user } = useAuth();
+  const { locale } = useLanguage();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<QueueStatus>("PENDING");
   const [filters, setFilters] = useState({ search: "", status: "PENDING" as QueueStatus });
@@ -247,7 +250,9 @@ export function OfficeQueue() {
                       <td className="py-4 pr-4 text-ink">
                         {requestTypeLabel(entry.requestType)} · {entry.academicYear}
                       </td>
-                      <td className="py-4 pr-4 text-ink">{entry.officeName}</td>
+                      <td className="py-4 pr-4 text-ink">
+                        {officeLabel(locale, entry.officeType, entry.officeName)}
+                      </td>
                       <td className="py-4 pr-4">
                         <QueueStatusBadge status={entry.status} />
                       </td>
@@ -319,6 +324,7 @@ function QueueCard({
   entry: OfficeQueueEntry;
   onDecide: (entry: OfficeQueueEntry, mode: StepDecisionMode) => void;
 }) {
+  const { locale } = useLanguage();
   return (
     <article className="rounded-2xl border border-line bg-surface px-4 py-4">
       <div className="flex items-start justify-between gap-3">
@@ -335,7 +341,9 @@ function QueueCard({
         </div>
         <div>
           <dt className="text-xs text-muted">Office</dt>
-          <dd className="mt-0.5 font-medium text-ink">{entry.officeName}</dd>
+          <dd className="mt-0.5 font-medium text-ink">
+            {officeLabel(locale, entry.officeType, entry.officeName)}
+          </dd>
         </div>
         <div>
           <dt className="text-xs text-muted">Request</dt>

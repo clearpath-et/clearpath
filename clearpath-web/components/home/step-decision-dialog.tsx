@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useLanguage } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { officeLabel } from "@/lib/i18n";
 import type { OfficeQueueEntry } from "@/lib/office-queue";
 import { requestTypeLabel } from "@/lib/request";
 import {
@@ -27,6 +29,7 @@ export function StepDecisionDialog({
   onClose: () => void;
   onDecided: (entry: OfficeQueueEntry, mode: StepDecisionMode, decision: StepDecisionPayload) => void;
 }) {
+  const { locale } = useLanguage();
   const [mode, setMode] = useState<StepDecisionMode>(initialMode);
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -92,7 +95,7 @@ export function StepDecisionDialog({
       title={isReject ? "Reject clearance step" : "Approve clearance step"}
       description={
         entry
-          ? `${entry.officeName} review — decide without leaving your queue.`
+          ? `${officeLabel(locale, entry.officeType, entry.officeName)} review — decide without leaving your queue.`
           : undefined
       }
       disableClose={submitting}

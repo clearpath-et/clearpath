@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { useLanguage } from "@/components/i18n/language-provider";
 import { CertificateDownload } from "@/components/student/certificate-download";
 import { RequestSteps } from "@/components/student/request-steps";
 import { Card } from "@/components/ui/card";
@@ -10,6 +11,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { canDownloadCertificate } from "@/lib/certificate";
+import { officeLabel } from "@/lib/i18n";
 import {
   findCurrentRequest,
   formatRequestStatus,
@@ -23,10 +25,16 @@ import {
   type ClearanceRequestView,
 } from "@/lib/request";
 
-const OFFICES = ["Library", "Dormitory", "Cafeteria", "Department"];
+const OFFICES = [
+  { type: "LIBRARY", name: "Library" },
+  { type: "DORMITORY", name: "Dormitory" },
+  { type: "CAFETERIA", name: "Cafeteria" },
+  { type: "DEPARTMENT", name: "Department" },
+];
 
 export function StudentHome() {
   const { user } = useAuth();
+  const { locale } = useLanguage();
   const firstName = user?.name?.trim().split(/\s+/)[0] || "there";
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -80,13 +88,15 @@ export function StudentHome() {
         <ol className="grid gap-2 sm:grid-cols-2">
           {OFFICES.map((office, index) => (
             <li
-              key={office}
+              key={office.type}
               className="flex min-h-11 items-center gap-3 rounded-xl border border-line bg-background px-3"
             >
               <span className="grid h-7 w-7 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
                 {index + 1}
               </span>
-              <span className="text-sm font-medium text-ink">{office}</span>
+              <span className="text-sm font-medium text-ink">
+                {officeLabel(locale, office.type, office.name)}
+              </span>
             </li>
           ))}
         </ol>
