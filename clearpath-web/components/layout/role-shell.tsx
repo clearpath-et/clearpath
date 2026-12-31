@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
-import { NotificationBell } from "@/components/notifications/notification-bell";
+import { NotificationBell } from "@/components/layout/notification-bell";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { homeForRole } from "@/lib/auth";
@@ -69,7 +69,7 @@ export function RoleShell({ children }: RoleShellProps) {
           </div>
 
           <div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
-            <NotificationBell />
+            {user.role === "STUDENT" ? <NotificationBell /> : null}
             <span
               className="hidden max-w-[140px] truncate text-sm font-medium text-ink sm:inline sm:max-w-[200px]"
               title={personName}
