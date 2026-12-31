@@ -79,7 +79,7 @@ Open **Issue 44 - Verify Certificate** and choose **Run folder**. Keep the reque
 
 ## Run the Admin Users folder
 
-Open **Issue 46 - Admin Users** and choose **Run folder**. Keep the request order. A student gets **403**. The admin creates library staff tied to the Library office. That staff member can log in, then the admin disables the account and login fails. The last active admin cannot be disabled.
+Open **Issue 46 - Admin Users** and choose **Run folder**. Keep the request order. A student gets **403**. The admin creates library staff tied to the Library office. That staff member can log in, then the admin disables the account and login fails. The admin can enable the account again. The last active admin cannot be disabled.
 
 ## Run the Report CSV folder
 

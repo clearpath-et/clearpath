@@ -129,6 +129,27 @@ public class AdminUserService {
     }
   }
 
+  public AdminUser enable(String token, String idText) {
+    requireAdmin(token);
+    long userId = parseId(idText);
+    try {
+      AdminUser current = store.findById(userId);
+      if (current == null) {
+        throw notFound();
+      }
+      if (current.isActive()) {
+        return current;
+      }
+      AdminUser enabled = store.enable(userId);
+      if (enabled == null) {
+        throw notFound();
+      }
+      return enabled;
+    } catch (SQLException exception) {
+      throw new ApiException(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, SAVE_ERROR);
+    }
+  }
+
   private AdminUserValidator.Assignment resolveAssignment(AdminUserValidator.ValidUser valid)
       throws SQLException {
     if (valid.departmentId() != null && valid.departmentId() > 0
@@ -244,6 +265,8 @@ public class AdminUserService {
         Long officeId) throws SQLException;
 
     AdminUser disable(long userId) throws SQLException;
+
+    AdminUser enable(long userId) throws SQLException;
   }
 
   private record DaoStore(AdminUserDao dao) implements UserStore {
@@ -314,6 +337,11 @@ public class AdminUserService {
     @Override
     public AdminUser disable(long userId) throws SQLException {
       return dao.disable(userId);
+    }
+
+    @Override
+    public AdminUser enable(long userId) throws SQLException {
+      return dao.enable(userId);
     }
   }
 }

@@ -38,6 +38,16 @@ The registrar opens [http://localhost:3000/registrar](http://localhost:3000/regi
 
 When a request is `COMPLETED`, the student sees the verification code and **Download certificate**. The button calls `GET /api/certificates/{id}/pdf` as the owner. A request that is still open does not show that button. The registrar can download the same PDF from completed clearances.
 
+The top bar has a notification bell. It reads `GET /api/notifications` on a slow timer and shows the unread count. Opening a message posts `POST /api/notifications/{id}/read`.
+
+Anyone can open [http://localhost:3000/verify](http://localhost:3000/verify) or a QR link such as `/verify/{code}` while logged out. The page calls `GET /api/verify/{code}` and shows Valid with the student name and issue date, or Invalid.
+
+An admin opens [http://localhost:3000/admin/users](http://localhost:3000/admin/users) to list accounts, create a staff user, and disable or enable an account. Office names come from `GET /api/admin/offices`. Create posts `POST /api/admin/users`. Disable posts `POST /api/admin/users/{id}/disable`. Enable posts `POST /api/admin/users/{id}/enable`.
+
+An admin opens [http://localhost:3000/admin/offices](http://localhost:3000/admin/offices) to see the office list from `GET /api/admin/offices`.
+
+Office staff and the department head open [http://localhost:3000/office/history](http://localhost:3000/office/history) to see earlier approvals and rejections. The page reads decided rows from `GET /api/office/queue` and `GET /api/office/history?requestId=`.
+
 ## Proxy
 
 `app/api/[...path]/route.ts` forwards `/api/*` to Tomcat and copies cookies both ways:

@@ -70,6 +70,18 @@ class CertificateServiceTest {
   }
 
   @Test
+  void missingPdfIsRebuiltForACompletedRequest() {
+    FakeStore store = completedStore();
+    store.pdfs.clear();
+    CertificateService service = service(OWNER, store);
+
+    CertificateDownload download = service.download("owner-token", "12");
+
+    assertEquals("CP-2026-AB12CD.pdf", download.fileName());
+    assertArrayEquals(PDF, download.pdf());
+  }
+
+  @Test
   void officeStaffCannotDownload() {
     CertificateService service = service(STAFF, completedStore());
 
@@ -102,6 +114,16 @@ class CertificateServiceTest {
     @Override
     public byte[] readPdf(String verificationCode) {
       return pdfs.get(verificationCode);
+    }
+
+    @Override
+    public byte[] rebuildPdf(long requestId) {
+      CertificateDao.StoredCertificate stored = certificates.get(requestId);
+      if (stored == null) {
+        return null;
+      }
+      pdfs.put(stored.verificationCode(), PDF);
+      return PDF;
     }
   }
 }
