@@ -8,7 +8,7 @@
     "start": "next start --port 3000",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test lib/auth.test.ts lib/request.test.ts lib/ethiopianDate.test.ts lib/step-recheck.test.ts lib/registrar.test.ts lib/certificate.test.ts"
+    "test": "node --experimental-strip-types --test lib/auth.test.ts lib/request.test.ts lib/ethiopianDate.test.ts lib/step-recheck.test.ts lib/registrar.test.ts lib/certificate.test.ts lib/notifications.test.ts"
   },
   "dependencies": {
     "next": "16.5.3",
