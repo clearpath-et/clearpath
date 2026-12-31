@@ -59,6 +59,17 @@ class AdminUserServiceTest {
   }
 
   @Test
+  void adminCanEnableADisabledUser() {
+    FakeStore store = new FakeStore();
+    store.add(staff(9L, false));
+    AdminUserService service = new AdminUserService(token -> ADMIN, store);
+
+    AdminUser enabled = service.enable("admin-token", "9");
+
+    assertTrue(enabled.isActive());
+  }
+
+  @Test
   void lastActiveAdminCannotBeDisabled() {
     FakeStore store = new FakeStore();
     store.add(new AdminUser(1L, "ADM/0001", "Hanna Bekele", "admin@clearpath.local", "+251 911000001",
@@ -231,6 +242,28 @@ class AdminUserServiceTest {
               false);
           users.set(i, disabled);
           return disabled;
+        }
+      }
+      return null;
+    }
+
+    @Override
+    public AdminUser enable(long userId) {
+      for (int i = 0; i < users.size(); i++) {
+        AdminUser current = users.get(i);
+        if (current.getId() == userId) {
+          AdminUser enabled = new AdminUser(
+              current.getId(),
+              current.getUniversityId(),
+              current.getFullName(),
+              current.getEmail(),
+              current.getPhone(),
+              current.getRole(),
+              current.getDepartmentId(),
+              current.getOfficeId(),
+              true);
+          users.set(i, enabled);
+          return enabled;
         }
       }
       return null;

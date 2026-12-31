@@ -53,6 +53,9 @@ public class CertificateService {
       }
       byte[] pdf = certificateStore.readPdf(stored.verificationCode());
       if (pdf == null || pdf.length < 5) {
+        pdf = certificateStore.rebuildPdf(requestId);
+      }
+      if (pdf == null || pdf.length < 5) {
         throw notFound();
       }
       return new CertificateDownload(stored.verificationCode() + ".pdf", pdf);
@@ -96,6 +99,8 @@ public class CertificateService {
     CertificateDao.StoredCertificate findByRequestId(long requestId) throws SQLException;
 
     byte[] readPdf(String verificationCode) throws IOException;
+
+    byte[] rebuildPdf(long requestId) throws SQLException, IOException;
   }
 
   private record DaoStore(CertificateDao certificateDao) implements CertificateStore {
@@ -107,6 +112,11 @@ public class CertificateService {
     @Override
     public byte[] readPdf(String verificationCode) throws IOException {
       return certificateDao.readPdf(verificationCode);
+    }
+
+    @Override
+    public byte[] rebuildPdf(long requestId) throws SQLException, IOException {
+      return certificateDao.rebuildPdf(requestId);
     }
   }
 }

@@ -93,6 +93,7 @@ class RolePathsTest {
     assertTrue(RolePaths.allows("ADMIN", "POST", "/api/admin/users"));
     assertTrue(RolePaths.allows("ADMIN", "PUT", "/api/admin/users/9"));
     assertTrue(RolePaths.allows("ADMIN", "POST", "/api/admin/users/9/disable"));
+    assertTrue(RolePaths.allows("ADMIN", "POST", "/api/admin/users/9/enable"));
     assertTrue(RolePaths.allows("ADMIN", "GET", "/api/admin/reports/summary"));
     assertTrue(RolePaths.allows("ADMIN", "GET", "/api/admin/reports/summary.csv"));
     assertFalse(RolePaths.allows("ADMIN", "GET", "/api/offices"));

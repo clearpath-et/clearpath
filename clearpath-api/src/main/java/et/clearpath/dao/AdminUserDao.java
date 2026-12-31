@@ -161,10 +161,19 @@ public class AdminUserDao {
   }
 
   public AdminUser disable(long userId) throws SQLException {
-    String sql = "UPDATE users SET active = FALSE WHERE id = ?";
+    return setActive(userId, false);
+  }
+
+  public AdminUser enable(long userId) throws SQLException {
+    return setActive(userId, true);
+  }
+
+  private AdminUser setActive(long userId, boolean active) throws SQLException {
+    String sql = "UPDATE users SET active = ? WHERE id = ?";
     try (Connection connection = DbConfig.getConnection();
          PreparedStatement statement = connection.prepareStatement(sql)) {
-      statement.setLong(1, userId);
+      statement.setBoolean(1, active);
+      statement.setLong(2, userId);
       if (statement.executeUpdate() != 1) {
         return null;
       }

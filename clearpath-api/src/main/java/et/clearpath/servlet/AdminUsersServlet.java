@@ -14,7 +14,8 @@ import java.io.IOException;
 
 /**
  * {@code GET/POST /api/admin/users}, {@code PUT /api/admin/users/{id}},
- * and {@code POST /api/admin/users/{id}/disable} for {@code ADMIN}.
+ * {@code POST /api/admin/users/{id}/disable}, and
+ * {@code POST /api/admin/users/{id}/enable} for {@code ADMIN}.
  */
 @WebServlet(name = "AdminUsersServlet", urlPatterns = {"/api/admin/users", "/api/admin/users/*"})
 public class AdminUsersServlet extends HttpServlet {
@@ -51,6 +52,10 @@ public class AdminUsersServlet extends HttpServlet {
     String[] parts = split(extra);
     if (parts.length == 2 && "disable".equals(parts[1])) {
       JsonUtil.writeOk(response, userService.disable(AuthCookie.read(request), parts[0]));
+      return;
+    }
+    if (parts.length == 2 && "enable".equals(parts[1])) {
+      JsonUtil.writeOk(response, userService.enable(AuthCookie.read(request), parts[0]));
       return;
     }
     throw notFound();

@@ -52,6 +52,9 @@ describe("pathAllowedForRole", () => {
   it("leaves public pages open", () => {
     assert.equal(isProtectedPath("/login"), false);
     assert.equal(pathAllowedForRole("STUDENT", "/login"), true);
+    assert.equal(isProtectedPath("/verify"), false);
+    assert.equal(isProtectedPath("/verify/CP-2026-AB12CD"), false);
+    assert.equal(pathAllowedForRole("STUDENT", "/verify/CP-2026-AB12CD"), true);
   });
 });
 
