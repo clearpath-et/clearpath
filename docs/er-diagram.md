@@ -73,7 +73,7 @@ erDiagram
   OFFICES {
     bigint id PK
     string name UK
-    string type "LIBRARY, DORMITORY, CAFETERIA, DEPARTMENT, REGISTRAR"
+    string type "LIBRARY, DORMITORY, CAFETERIA, DEPARTMENT, REGISTRAR, or a campus type such as FINANCE"
   }
 
   USERS {

@@ -1,7 +1,7 @@
 package et.clearpath.config;
 
 /**
- * SMTP settings for password-reset mail. The password is never written to logs.
+ * SMTP settings for password-reset and clearance mail. The password is never written to logs.
  */
 public final class MailSettings {
 
@@ -49,7 +49,7 @@ public final class MailSettings {
         System.getenv("CLEARPATH_WEB_ORIGIN"));
   }
 
-  static MailSettings parse(
+  public static MailSettings parse(
       String host,
       String port,
       String user,
@@ -123,6 +123,10 @@ public final class MailSettings {
 
   public String resetLink(String token) {
     return webOrigin + "/reset-password?token=" + token;
+  }
+
+  public String webOrigin() {
+    return webOrigin;
   }
 
   private static String blankToNull(String value) {

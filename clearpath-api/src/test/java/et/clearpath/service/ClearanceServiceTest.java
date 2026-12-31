@@ -80,4 +80,24 @@ class ClearanceServiceTest {
             "IN_PROGRESS",
             List.of("APPROVED", "APPROVED", "APPROVED")));
   }
+
+  @Test
+  void aFifthApprovedOfficeStillOpensTheRegistrar() {
+    String status = clearanceService.nextRequestStatus(
+        "IN_PROGRESS",
+        List.of("APPROVED", "APPROVED", "APPROVED", "APPROVED", "APPROVED"));
+
+    assertEquals("READY_FOR_REGISTRAR", status);
+    assertTrue(clearanceService.allOfficesApproved(
+        List.of("APPROVED", "APPROVED", "APPROVED", "APPROVED", "APPROVED")));
+  }
+
+  @Test
+  void aPendingFinanceStepKeepsTheRequestInProgress() {
+    assertEquals(
+        "IN_PROGRESS",
+        clearanceService.nextRequestStatus(
+            "IN_PROGRESS",
+            List.of("APPROVED", "APPROVED", "APPROVED", "APPROVED", "PENDING")));
+  }
 }

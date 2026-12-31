@@ -59,7 +59,6 @@ export const EMPTY_USER_FORM: AdminUserFormValues = {
   officeId: "",
 };
 
-const STAFF_OFFICE_TYPES = new Set(["LIBRARY", "DORMITORY", "CAFETERIA"]);
 
 export function roleLabel(role: string): string {
   switch (role) {
@@ -88,7 +87,9 @@ export function needsOffice(role: string): boolean {
 
 export function officesForRole(role: string, offices: AdminOffice[]): AdminOffice[] {
   if (role === "OFFICE_STAFF") {
-    return offices.filter((office) => STAFF_OFFICE_TYPES.has(office.type));
+    return offices.filter(
+      (office) => office.type !== "DEPARTMENT" && office.type !== "REGISTRAR",
+    );
   }
   if (role === "DEPARTMENT_HEAD") {
     return offices.filter((office) => office.type === "DEPARTMENT");

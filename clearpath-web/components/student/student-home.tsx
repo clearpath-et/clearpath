@@ -72,9 +72,8 @@ export function StudentHome() {
             Hi, {firstName}
           </h1>
           <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-muted">
-            Start one clearance request for this academic year. Library, Dormitory, Cafeteria, and
-            Department each get a pending step. Registrar opens only after those four offices
-            approve.
+            Start one clearance request for this academic year. Every campus office except
+            Registrar gets a pending step. Registrar opens only after those offices approve.
           </p>
         </div>
 
@@ -127,7 +126,7 @@ export function StudentHome() {
       ) : (
         <EmptyState
           title="No request yet"
-          detail="When you submit a clearance request, its four office steps will start here as Pending."
+          detail="When you submit a clearance request, its office steps will start here as Pending."
           action={
             <Link
               href="/student/new"

@@ -63,7 +63,8 @@ public class ReportDao {
                  WHEN 'DORMITORY' THEN 2
                  WHEN 'CAFETERIA' THEN 3
                  WHEN 'DEPARTMENT' THEN 4
-                 ELSE 5
+                 WHEN 'REGISTRAR' THEN 100
+                 ELSE 50
                END AS position
         FROM offices o
         LEFT JOIN waiting w ON w.office_id = o.id

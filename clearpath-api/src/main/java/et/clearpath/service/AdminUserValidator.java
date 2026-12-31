@@ -23,7 +23,6 @@ final class AdminUserValidator {
       RolePaths.DEPARTMENT_HEAD,
       RolePaths.REGISTRAR,
       RolePaths.ADMIN);
-  private static final Set<String> STAFF_OFFICES = Set.of("LIBRARY", "DORMITORY", "CAFETERIA");
 
   private AdminUserValidator() {
   }
@@ -89,8 +88,10 @@ final class AdminUserValidator {
       return new Assignment(departmentId, null);
     }
     if (RolePaths.OFFICE_STAFF.equals(role)) {
-      if (office == null || !STAFF_OFFICES.contains(office.getType())) {
-        throw bad("Assign office staff to Library, Dormitory, or Cafeteria.");
+      if (office == null
+          || "DEPARTMENT".equals(office.getType())
+          || "REGISTRAR".equals(office.getType())) {
+        throw bad("Assign office staff to a review office such as Library or Finance.");
       }
       if (departmentId != null) {
         throw bad("Office staff are not assigned to a department.");

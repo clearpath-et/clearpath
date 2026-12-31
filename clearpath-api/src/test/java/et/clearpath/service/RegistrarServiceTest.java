@@ -63,6 +63,25 @@ class RegistrarServiceTest {
   }
 
   @Test
+  void finalizeStillSavesWhenTheCompletionEmailFails() {
+    FakeStore store = new FakeStore();
+    StudentDecisionMail failingMail = new StudentDecisionMail(
+        requestId -> new et.clearpath.dao.StudentMailDao.StudentContact(
+            "selam@aau.edu.et", "Selam Tesfaye"),
+        (to, subject, text) -> {
+          throw new IllegalStateException("SMTP is down.");
+        },
+        et.clearpath.config.MailSettings.parse(
+            "smtp.example.com", "587", null, null, null, "true", "false", "http://localhost:3000"));
+    RegistrarService service = new RegistrarService(token -> REGISTRAR, store, failingMail);
+
+    FinalizeResult result = service.finalizeRequest("reg-token", "10", null);
+
+    assertEquals(FINALIZED, result);
+    assertEquals(10L, store.finalizedRequestId);
+  }
+
+  @Test
   void rejectsUnauthorizedAndNonRegistrarRoles() {
     RegistrarService missingSession = new RegistrarService(token -> null, new FakeStore());
     assertEquals(401, assertThrows(

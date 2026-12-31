@@ -13,6 +13,7 @@ class RolePathsTest {
         "STUDENT", "OFFICE_STAFF", "DEPARTMENT_HEAD", "REGISTRAR", "ADMIN"}) {
       assertTrue(RolePaths.allows(role, "GET", "/api/auth/me"));
       assertTrue(RolePaths.allows(role, "POST", "/api/auth/logout"));
+      assertTrue(RolePaths.allows(role, "POST", "/api/auth/change-password"));
       assertTrue(RolePaths.allows(role, "GET", "/api/departments"));
       assertTrue(RolePaths.allows(role, "GET", "/api/notifications"));
       assertTrue(RolePaths.allows(role, "POST", "/api/notifications/9/read"));
@@ -89,6 +90,8 @@ class RolePathsTest {
   @Test
   void adminReachesUserManagementApis() {
     assertTrue(RolePaths.allows("ADMIN", "GET", "/api/admin/offices"));
+    assertTrue(RolePaths.allows("ADMIN", "POST", "/api/admin/offices"));
+    assertFalse(RolePaths.allows("STUDENT", "POST", "/api/admin/offices"));
     assertTrue(RolePaths.allows("ADMIN", "GET", "/api/admin/users"));
     assertTrue(RolePaths.allows("ADMIN", "POST", "/api/admin/users"));
     assertTrue(RolePaths.allows("ADMIN", "PUT", "/api/admin/users/9"));

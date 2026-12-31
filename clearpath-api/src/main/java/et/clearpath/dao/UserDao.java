@@ -102,6 +102,27 @@ public class UserDao {
     }
   }
 
+  public String findPasswordHash(long userId) throws SQLException {
+    String sql = "SELECT password_hash FROM users WHERE id = ?";
+    try (Connection connection = DbConfig.getConnection();
+         PreparedStatement statement = connection.prepareStatement(sql)) {
+      statement.setLong(1, userId);
+      try (ResultSet rows = statement.executeQuery()) {
+        return rows.next() ? rows.getString("password_hash") : null;
+      }
+    }
+  }
+
+  public boolean updatePasswordHash(long userId, String passwordHash) throws SQLException {
+    String sql = "UPDATE users SET password_hash = ? WHERE id = ? AND active = TRUE";
+    try (Connection connection = DbConfig.getConnection();
+         PreparedStatement statement = connection.prepareStatement(sql)) {
+      statement.setString(1, passwordHash);
+      statement.setLong(2, userId);
+      return statement.executeUpdate() == 1;
+    }
+  }
+
   public Account findForLogin(String login) throws SQLException {
     String sql = """
         SELECT id, university_id, full_name, email, phone, role, department_id, active, password_hash

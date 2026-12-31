@@ -43,7 +43,7 @@ Open **CORS** and choose **Run folder**. It checks that `http://localhost:3000` 
 
 ## Run the Requests folder
 
-Open **Requests** and choose **Run folder**. Keep the request order. It registers a unique student, logs in, and posts `POST /api/requests`. One call must create a request in `IN_PROGRESS` with four `PENDING` steps: Library, Dormitory, Cafeteria, and Department. A second submit for the same academic year must return **409** and add no extra request. The owner can then read `GET /api/requests/mine` and `GET /api/requests/{id}` with those four steps. A different student gets **404**. Library staff can open the same request by id. Staff still get **403** on `POST /api/requests` and on `GET /api/requests/mine`. A missing cookie gets **401**.
+Open **Requests** and choose **Run folder**. Keep the request order. It registers a unique student, logs in, and posts `POST /api/requests`. One call must create a request in `IN_PROGRESS` with a `PENDING` step for every office except Registrar. The default offices are Library, Dormitory, Cafeteria, and Department. A second submit for the same academic year must return **409** and add no extra request. The owner can then read `GET /api/requests/mine` and `GET /api/requests/{id}` with those steps. A different student gets **404**. Library staff can open the same request by id. Staff still get **403** on `POST /api/requests` and on `GET /api/requests/mine`. A missing cookie gets **401**.
 
 ## Run the Office Steps folder
 
@@ -85,6 +85,18 @@ Open **Issue 46 - Admin Users** and choose **Run folder**. Keep the request orde
 
 Open **Issue 51 - Report CSV** and choose **Run folder**. Keep the request order. A student gets **403**. The admin and the registrar can download the CSV. The counts match `GET /api/admin/reports/summary`.
 
+## Run the Change Password folder
+
+Open **Issue 54 - Change Password** and choose **Run folder**. Keep the request order. A missing cookie gets **401**. A wrong current password returns **400** and the old password still works. A short new password returns **400**. After a successful change, the old password fails and the new one works. The folder then sets the demo password back to `Selam123!`.
+
+## Run the Add Office folder
+
+Open **Issue 64 - Add Office** and choose **Run folder**. Keep the request order. A student gets **403**. The admin adds Finance. The seeded request for `UGR/1001/16` keeps the steps it already had. A new student request includes a Finance step. Registrar is still not a parallel step.
+
+## Run the Decision Email folder
+
+Open **Issue 52 - Decision Email** and choose **Run folder**. Keep the request order. Library rejects a pending step with a reason. The step stays `REJECTED` even when SMTP is unset, which is the local default.
+
 ## Run the Notifications folder
 
 Open **Issue 42 - Notifications** and choose **Run folder**. Keep the request order. A missing cookie gets **401**. A new student submits a request, library rejects it with a reason, and `GET /api/notifications` returns one unread message that includes that reason. Another student gets **404** when marking that notification as read. The owner can mark it read, and the unread count drops.
@@ -119,6 +131,9 @@ npx newman run postman/ClearPath.postman_collection.json --folder "Issue 44 - Ve
 npx newman run postman/ClearPath.postman_collection.json --folder "Issue 46 - Admin Users" -e postman/ClearPath.local.postman_environment.json
 npx newman run postman/ClearPath.postman_collection.json --folder "Issue 51 - Report CSV" -e postman/ClearPath.local.postman_environment.json
 npx newman run postman/ClearPath.postman_collection.json --folder Reports -e postman/ClearPath.local.postman_environment.json
+npx newman run postman/ClearPath.postman_collection.json --folder "Issue 54 - Change Password" -e postman/ClearPath.local.postman_environment.json
+npx newman run postman/ClearPath.postman_collection.json --folder "Issue 64 - Add Office" -e postman/ClearPath.local.postman_environment.json
+npx newman run postman/ClearPath.postman_collection.json --folder "Issue 52 - Decision Email" -e postman/ClearPath.local.postman_environment.json
 ```
 
 Add later API requests to this same collection.
