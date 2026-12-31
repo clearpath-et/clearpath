@@ -37,7 +37,7 @@ public final class SmtpMailSender implements MailSender {
       message.setText(body, "UTF-8");
       Transport.send(message);
     } catch (MessagingException exception) {
-      throw new IllegalStateException("The reset email could not be sent.", exception);
+      throw new IllegalStateException("The email could not be sent.", exception);
     }
   }
 

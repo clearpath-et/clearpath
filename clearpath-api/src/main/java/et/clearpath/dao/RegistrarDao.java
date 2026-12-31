@@ -138,9 +138,9 @@ public class RegistrarDao {
         throw new RequestConflictException("This clearance request has already been finalized.");
       }
       if (!"READY_FOR_REGISTRAR".equals(locked.status())
-          || !allFourStepsApproved(connection, requestId)) {
+          || !allOfficeStepsApproved(connection, requestId)) {
         throw new RequestConflictException(
-            "All four office steps must be approved before final approval.");
+            "Every office step must be approved before final approval.");
       }
 
       String completedAt = markCompleted(connection, requestId);
@@ -186,7 +186,7 @@ public class RegistrarDao {
     }
   }
 
-  private boolean allFourStepsApproved(Connection connection, long requestId) throws SQLException {
+  private boolean allOfficeStepsApproved(Connection connection, long requestId) throws SQLException {
     String sql = """
         SELECT COUNT(*) AS total_steps,
                COUNT(*) FILTER (WHERE status = 'APPROVED') AS approved_steps

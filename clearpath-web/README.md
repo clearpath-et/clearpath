@@ -32,7 +32,7 @@ Open [http://localhost:3000/login](http://localhost:3000/login) to sign in with 
 
 After login, each role opens its own home: `/student`, `/office`, `/department`, `/registrar`, or `/admin`. A signed-out visitor who opens one of those URLs goes to login. A student who opens `/admin` goes back to `/student`. Refresh keeps a valid session. Log out returns to the login page.
 
-A student can open [http://localhost:3000/student/new](http://localhost:3000/student/new) and submit a clearance request. The form posts `type` and `academicYear` to `POST /api/requests` on this same origin. One submit creates the request and four pending office steps.
+A student can open [http://localhost:3000/student/new](http://localhost:3000/student/new) and submit a clearance request. The form posts `type` and `academicYear` to `POST /api/requests` on this same origin. One submit creates the request and one pending step for every office except Registrar.
 
 The registrar opens [http://localhost:3000/registrar](http://localhost:3000/registrar) to see only requests that are ready for final approval. Each row shows the student, the type, the year, and Finalize. Finalize posts `POST /api/requests/{id}/finalize`. After success the row leaves the list.
 
@@ -44,7 +44,7 @@ Anyone can open [http://localhost:3000/verify](http://localhost:3000/verify) or 
 
 An admin opens [http://localhost:3000/admin/users](http://localhost:3000/admin/users) to list accounts, create a staff user, and disable or enable an account. Office names come from `GET /api/admin/offices`. Create posts `POST /api/admin/users`. Disable posts `POST /api/admin/users/{id}/disable`. Enable posts `POST /api/admin/users/{id}/enable`.
 
-An admin opens [http://localhost:3000/admin/offices](http://localhost:3000/admin/offices) to see the office list from `GET /api/admin/offices`.
+An admin opens [http://localhost:3000/admin/offices](http://localhost:3000/admin/offices) to see the office list from `GET /api/admin/offices` and to add an office with `POST /api/admin/offices`. A new office appears on the next student request.
 
 Office staff and the department head open [http://localhost:3000/office/history](http://localhost:3000/office/history) to see earlier approvals and rejections. The page reads decided rows from `GET /api/office/queue` and `GET /api/office/history?requestId=`.
 

@@ -28,17 +28,24 @@ public class OfficeStepService {
 
   private final SessionLookup sessionLookup;
   private final StepStore stepStore;
+  private final StudentDecisionMail studentMail;
 
   public OfficeStepService() {
     AuthService authService = new AuthService();
     OfficeStepDao stepDao = new OfficeStepDao();
     this.sessionLookup = authService::me;
     this.stepStore = new DaoStore(stepDao);
+    this.studentMail = new StudentDecisionMail();
   }
 
   OfficeStepService(SessionLookup sessionLookup, StepStore stepStore) {
+    this(sessionLookup, stepStore, StudentDecisionMail.noop());
+  }
+
+  OfficeStepService(SessionLookup sessionLookup, StepStore stepStore, StudentDecisionMail studentMail) {
     this.sessionLookup = sessionLookup;
     this.stepStore = stepStore;
+    this.studentMail = studentMail;
   }
 
   public List<OfficeStepItem> list(String token, String rawStatus) {
@@ -67,7 +74,9 @@ public class OfficeStepService {
     CurrentUser user = requireOfficeReviewer(token);
     long stepId = parseId(idText);
     String reason = OfficeStepValidator.requireRejectReason(body);
-    return decide(user, stepId, "REJECTED", reason);
+    StepDecisionResult result = decide(user, stepId, "REJECTED", reason);
+    studentMail.sendRejected(result.getRequestId(), result.getStep().getOfficeName(), reason);
+    return result;
   }
 
   private StepDecisionResult decide(

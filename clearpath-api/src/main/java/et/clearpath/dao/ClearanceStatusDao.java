@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Reads the four office steps and writes the request status chosen by {@link ClearanceService}.
+ * Reads the office steps on a request and writes the status chosen by {@link ClearanceService}.
  * Call this on the same connection as the approval, rejection, or re-check.
  */
 public class ClearanceStatusDao {

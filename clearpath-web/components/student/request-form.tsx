@@ -155,7 +155,7 @@ export function RequestForm() {
         <p className="text-xs font-medium tracking-[0.22em] text-primary uppercase">Submitted</p>
         <h1 className="text-2xl font-semibold tracking-tight">Opening your request</h1>
         <p className="text-sm leading-relaxed text-muted">
-          The draft is cleared. Your four office steps are ready to review.
+          The draft is cleared. Your office steps are ready to review.
         </p>
         <Skeleton className="h-11 w-full" />
       </Card>

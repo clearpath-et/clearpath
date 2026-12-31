@@ -35,17 +35,25 @@ public class RegistrarService {
 
   private final SessionLookup sessionLookup;
   private final RegistrarStore store;
+  private final StudentDecisionMail studentMail;
 
   public RegistrarService() {
     AuthService authService = new AuthService();
     RegistrarDao registrarDao = new RegistrarDao();
     this.sessionLookup = authService::me;
     this.store = new DaoStore(registrarDao);
+    this.studentMail = new StudentDecisionMail();
   }
 
   RegistrarService(SessionLookup sessionLookup, RegistrarStore store) {
+    this(sessionLookup, store, StudentDecisionMail.noop());
+  }
+
+  RegistrarService(
+      SessionLookup sessionLookup, RegistrarStore store, StudentDecisionMail studentMail) {
     this.sessionLookup = sessionLookup;
     this.store = store;
+    this.studentMail = studentMail;
   }
 
   public List<RegistrarQueueItem> listRequests(String token, String search, String status) {
@@ -79,7 +87,9 @@ public class RegistrarService {
     String note = normalizeNote(body);
 
     try {
-      return store.finalizeRequest(requestId, registrar.getId(), note);
+      FinalizeResult result = store.finalizeRequest(requestId, registrar.getId(), note);
+      studentMail.sendCompleted(result.getRequestId(), result.getVerificationCode());
+      return result;
     } catch (RegistrarDao.RequestNotFoundException exception) {
       throw new ApiException(HttpServletResponse.SC_NOT_FOUND, NOT_FOUND);
     } catch (RegistrarDao.RequestConflictException exception) {

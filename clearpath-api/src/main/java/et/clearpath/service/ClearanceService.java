@@ -3,9 +3,9 @@ package et.clearpath.service;
 import java.util.Collection;
 
 /**
- * Chooses the request status from the four office steps.
- * The registrar queue opens only when Library, Dormitory, Cafeteria, and Department
- * are all {@code APPROVED}. Any pending or rejected step keeps the request in progress.
+ * Chooses the request status from the office steps on that request.
+ * The registrar queue opens only when every office step is {@code APPROVED}.
+ * Any pending or rejected step keeps the request in progress.
  */
 public class ClearanceService {
 
@@ -24,14 +24,18 @@ public class ClearanceService {
     if (COMPLETED.equals(currentStatus) || CANCELLED.equals(currentStatus)) {
       return currentStatus;
     }
-    if (allFourOfficesApproved(stepStatuses)) {
+    if (allOfficesApproved(stepStatuses)) {
       return READY_FOR_REGISTRAR;
     }
     return IN_PROGRESS;
   }
 
   public boolean allFourOfficesApproved(Collection<String> stepStatuses) {
-    if (stepStatuses == null || stepStatuses.size() != OFFICE_STEP_COUNT) {
+    return allOfficesApproved(stepStatuses);
+  }
+
+  public boolean allOfficesApproved(Collection<String> stepStatuses) {
+    if (stepStatuses == null || stepStatuses.size() < OFFICE_STEP_COUNT) {
       return false;
     }
     for (String status : stepStatuses) {

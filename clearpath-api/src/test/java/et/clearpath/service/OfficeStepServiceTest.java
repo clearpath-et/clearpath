@@ -119,6 +119,27 @@ class OfficeStepServiceTest {
   }
 
   @Test
+  void rejectStillSavesWhenTheDecisionEmailFails() {
+    FakeStore store = new FakeStore(libraryStep("PENDING", "IN_PROGRESS"));
+    StudentDecisionMail failingMail = new StudentDecisionMail(
+        requestId -> new et.clearpath.dao.StudentMailDao.StudentContact(
+            "selam@aau.edu.et", "Selam Tesfaye"),
+        (to, subject, text) -> {
+          throw new IllegalStateException("SMTP is down.");
+        },
+        et.clearpath.config.MailSettings.parse(
+            "smtp.example.com", "587", null, null, null, "true", "false", "http://localhost:3000"));
+    OfficeStepService service = new OfficeStepService(token -> LIBRARY_STAFF, store, failingMail);
+
+    StepDecisionResult result = service.reject(
+        "staff-token", "10", body("{\"reason\":\"Unreturned book\"}"));
+
+    assertEquals("REJECTED", result.getStep().getStatus());
+    assertEquals("Unreturned book", result.getStep().getComment());
+    assertEquals(1, store.decideCalls);
+  }
+
+  @Test
   void libraryStaffGets403OnDormitoryStepAndCanStillApproveLibraryStep() {
     FakeStore dormStore = new FakeStore(dormitoryStep(20L, "PENDING", "IN_PROGRESS"));
     OfficeStepService service = new OfficeStepService(token -> LIBRARY_STAFF, dormStore);

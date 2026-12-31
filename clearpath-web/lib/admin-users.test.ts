@@ -14,6 +14,7 @@ const OFFICES: AdminOffice[] = [
   { id: 3, name: "Cafeteria", type: "CAFETERIA" },
   { id: 4, name: "Department", type: "DEPARTMENT" },
   { id: 5, name: "Registrar", type: "REGISTRAR" },
+  { id: 6, name: "Finance", type: "FINANCE" },
 ];
 
 const STAFF: AdminUserFormValues = {
@@ -31,7 +32,7 @@ describe("admin users form", () => {
   it("lists office names from the API for the chosen role", () => {
     assert.deepEqual(
       officesForRole("OFFICE_STAFF", OFFICES).map((office) => office.name),
-      ["Library", "Dormitory", "Cafeteria"],
+      ["Library", "Dormitory", "Cafeteria", "Finance"],
     );
     assert.deepEqual(
       officesForRole("REGISTRAR", OFFICES).map((office) => office.name),

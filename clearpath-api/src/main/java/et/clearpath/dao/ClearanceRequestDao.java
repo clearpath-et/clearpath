@@ -13,16 +13,14 @@ import java.sql.Statement;
 import java.sql.Timestamp;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
- * Creates a request and its four office steps in one transaction.
+ * Creates a request and one pending step for every non-registrar office.
  */
 public class ClearanceRequestDao {
 
-  static final List<String> STEP_TYPES = List.of(
+  static final List<String> REQUIRED_STEP_TYPES = List.of(
       "LIBRARY", "DORMITORY", "CAFETERIA", "DEPARTMENT");
 
   private static final DateTimeFormatter ISO = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
@@ -117,15 +115,15 @@ public class ClearanceRequestDao {
           throw new ActiveRequestExistsException();
         }
 
-        Map<String, OfficeRow> offices = loadStepOffices(connection);
+        List<OfficeRow> offices = loadStepOffices(connection);
         long requestId = insertDraft(connection, studentId, type, academicYear);
         insertPendingSteps(connection, requestId, offices);
         markSubmitted(connection, requestId);
         markInProgress(connection, requestId);
 
         ClearanceRequest created = readRequest(connection, requestId);
-        if (created.getSteps().size() != 4) {
-          throw new SQLException("A request must have exactly four office steps.");
+        if (created.getSteps().size() != offices.size()) {
+          throw new SQLException("Every campus office step must be saved.");
         }
 
         connection.commit();
@@ -157,31 +155,34 @@ public class ClearanceRequestDao {
     }
   }
 
-  private Map<String, OfficeRow> loadStepOffices(Connection connection) throws SQLException {
+  private List<OfficeRow> loadStepOffices(Connection connection) throws SQLException {
     String sql = """
         SELECT id, name, type
         FROM offices
-        WHERE type IN ('LIBRARY', 'DORMITORY', 'CAFETERIA', 'DEPARTMENT')
+        WHERE type <> 'REGISTRAR'
+        ORDER BY CASE type
+          WHEN 'LIBRARY' THEN 1
+          WHEN 'DORMITORY' THEN 2
+          WHEN 'CAFETERIA' THEN 3
+          WHEN 'DEPARTMENT' THEN 100
+          ELSE 50
+        END, id
         """;
-    Map<String, OfficeRow> found = new LinkedHashMap<>();
+    List<OfficeRow> offices = new ArrayList<>();
     try (PreparedStatement statement = connection.prepareStatement(sql);
          ResultSet rows = statement.executeQuery()) {
       while (rows.next()) {
-        found.put(
-            rows.getString("type"),
-            new OfficeRow(rows.getLong("id"), rows.getString("name"), rows.getString("type")));
+        offices.add(new OfficeRow(
+            rows.getLong("id"), rows.getString("name"), rows.getString("type")));
       }
     }
-
-    Map<String, OfficeRow> ordered = new LinkedHashMap<>();
-    for (String type : STEP_TYPES) {
-      OfficeRow office = found.get(type);
-      if (office == null) {
-        throw new SQLException("The four clearance offices are not set up.");
+    for (String required : REQUIRED_STEP_TYPES) {
+      boolean found = offices.stream().anyMatch(office -> required.equals(office.type()));
+      if (!found) {
+        throw new SQLException("The default clearance offices are not set up.");
       }
-      ordered.put(type, office);
     }
-    return ordered;
+    return offices;
   }
 
   private long insertDraft(Connection connection, long studentId, String type, String academicYear)
@@ -211,20 +212,20 @@ public class ClearanceRequestDao {
   }
 
   private void insertPendingSteps(
-      Connection connection, long requestId, Map<String, OfficeRow> offices) throws SQLException {
+      Connection connection, long requestId, List<OfficeRow> offices) throws SQLException {
     String sql = """
         INSERT INTO clearance_steps (request_id, office_id, status)
         VALUES (?, ?, 'PENDING')
         """;
     try (PreparedStatement statement = connection.prepareStatement(sql)) {
-      for (OfficeRow office : offices.values()) {
+      for (OfficeRow office : offices) {
         statement.setLong(1, requestId);
         statement.setLong(2, office.id());
         statement.addBatch();
       }
       int[] written = statement.executeBatch();
-      if (written.length != 4) {
-        throw new SQLException("The four office steps were not saved.");
+      if (written.length != offices.size()) {
+        throw new SQLException("The office steps were not saved.");
       }
       for (int count : written) {
         if (count == Statement.EXECUTE_FAILED) {
@@ -294,9 +295,9 @@ public class ClearanceRequestDao {
           WHEN 'LIBRARY' THEN 1
           WHEN 'DORMITORY' THEN 2
           WHEN 'CAFETERIA' THEN 3
-          WHEN 'DEPARTMENT' THEN 4
-          ELSE 5
-        END
+          WHEN 'DEPARTMENT' THEN 100
+          ELSE 50
+        END, o.id
         """;
     List<ClearanceStep> steps = new ArrayList<>();
     try (PreparedStatement statement = connection.prepareStatement(sql)) {
