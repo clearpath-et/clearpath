@@ -6,6 +6,8 @@ export const LOCALE_STORAGE_KEY = "clearpath.locale";
 export type MessageKey =
   | "nav.home"
   | "nav.newRequest"
+  | "nav.request"
+  | "nav.alerts"
   | "nav.history"
   | "nav.queue"
   | "nav.completed"
@@ -38,6 +40,8 @@ const MESSAGES: Record<Locale, Record<MessageKey, string>> = {
   en: {
     "nav.home": "Home",
     "nav.newRequest": "New request",
+    "nav.request": "Request",
+    "nav.alerts": "Alerts",
     "nav.history": "History",
     "nav.queue": "Queue",
     "nav.completed": "Completed",
@@ -69,6 +73,8 @@ const MESSAGES: Record<Locale, Record<MessageKey, string>> = {
   am: {
     "nav.home": "መነሻ",
     "nav.newRequest": "አዲስ ጥያቄ",
+    "nav.request": "ጥያቄ",
+    "nav.alerts": "ማስታወቂያ",
     "nav.history": "ታሪክ",
     "nav.queue": "ወረፋ",
     "nav.completed": "የተጠናቀቁ",

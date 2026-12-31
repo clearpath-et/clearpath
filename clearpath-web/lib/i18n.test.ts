@@ -14,6 +14,8 @@ describe("i18n labels", () => {
   it("defaults to English", () => {
     assert.equal(DEFAULT_LOCALE, "en");
     assert.equal(t("en", "nav.home"), "Home");
+    assert.equal(t("en", "nav.request"), "Request");
+    assert.equal(t("en", "nav.alerts"), "Alerts");
     assert.equal(statusLabel("en", "pending"), "Pending");
     assert.equal(officeLabel("en", "LIBRARY", "Library"), "Library");
   });
@@ -21,6 +23,8 @@ describe("i18n labels", () => {
   it("translates nav, statuses, and office names to Amharic", () => {
     assert.equal(t("am", "nav.home"), "መነሻ");
     assert.equal(t("am", "nav.history"), "ታሪክ");
+    assert.equal(t("am", "nav.request"), "ጥያቄ");
+    assert.equal(t("am", "nav.alerts"), "ማስታወቂያ");
     assert.equal(statusLabel("am", "approved"), "ጸድቋል");
     assert.equal(statusLabel("am", "rejected"), "ተቀባይነት አላገኘም");
     assert.equal(officeLabel("am", "CAFETERIA", "Cafeteria"), "ካፌቴሪያ");

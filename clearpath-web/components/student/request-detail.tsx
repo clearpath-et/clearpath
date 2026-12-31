@@ -117,7 +117,7 @@ export function RequestDetail({ requestId }: { requestId: string }) {
         </div>
       </Card>
       {toast ? (
-        <div className="fixed inset-x-4 bottom-4 z-40 sm:left-auto sm:right-6 sm:w-[24rem]">
+        <div className="fixed inset-x-4 bottom-24 z-40 sm:bottom-4 sm:left-auto sm:right-6 sm:w-[24rem]">
           <Toast
             tone="success"
             title={toast.title}

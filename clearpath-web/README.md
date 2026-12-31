@@ -58,6 +58,8 @@ Office staff and the department head open [http://localhost:3000/office](http://
 
 A student opens a request tracker and sees **Cancel** only while every office step is still pending. Confirming in the shared modal posts `POST /api/requests/{id}/cancel`. After cancel the tracker shows Cancelled and hides re-check.
 
+On a phone, a student uses a bottom bar for Home, Request, and Alerts. The bar is hidden from the `sm` breakpoint up, where the top navigation is enough. The new-request form keeps extra space so the submit button stays above the bar on a 360px screen.
+
 ## Proxy
 
 `app/api/[...path]/route.ts` forwards `/api/*` to Tomcat and copies cookies both ways:
