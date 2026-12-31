@@ -3,16 +3,18 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { useLanguage } from "@/components/layout/language-provider";
 import { CertificateDownload } from "@/components/student/certificate-download";
 import { RequestSteps } from "@/components/student/request-steps";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { canDownloadCertificate } from "@/lib/certificate";
+import { translateOfficeName, translateStatus } from "@/lib/i18n";
 import {
   findCurrentRequest,
-  formatRequestStatus,
   loadMyRequests,
   readClearanceRequest,
   readLastRequestJson,
@@ -27,8 +29,10 @@ const OFFICES = ["Library", "Dormitory", "Cafeteria", "Department"];
 
 export function StudentHome() {
   const { user } = useAuth();
+  const { language } = useLanguage();
   const firstName = user?.name?.trim().split(/\s+/)[0] || "there";
   const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [currentRequest, setCurrentRequest] = useState<ClearanceRequestView | null>(null);
 
@@ -51,7 +55,7 @@ export function StudentHome() {
         setCurrentRequest(next);
         setErrorMessage(null);
         if (next) saveLastRequest(userId, next);
-      } else if (!cached) {
+      } else {
         setErrorMessage(mine.message);
       }
       setLoading(false);
@@ -61,7 +65,13 @@ export function StudentHome() {
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, attempt]);
+
+  function retryLoad() {
+    setLoading(true);
+    setErrorMessage(null);
+    setAttempt((value) => value + 1);
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -86,7 +96,9 @@ export function StudentHome() {
               <span className="grid h-7 w-7 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
                 {index + 1}
               </span>
-              <span className="text-sm font-medium text-ink">{office}</span>
+              <span className="text-sm font-medium text-ink">
+                {translateOfficeName(office, language)}
+              </span>
             </li>
           ))}
         </ol>
@@ -102,31 +114,33 @@ export function StudentHome() {
       </Card>
 
       {loading && !currentRequest ? (
-        <Card className="flex flex-col gap-3">
+        <Card className="flex flex-col gap-3" aria-busy="true" aria-label="Loading your request">
           <Skeleton className="h-4 w-28" />
           <Skeleton className="h-7 w-48" />
           <Skeleton className="h-11 w-full" />
           <Skeleton className="h-11 w-full" />
         </Card>
       ) : currentRequest ? (
-        <CurrentRequest request={currentRequest} />
+        <>
+          {errorMessage ? (
+            <EmptyState
+              title="Could not refresh your request"
+              detail={errorMessage}
+              action={<Button onClick={retryLoad}>Try again</Button>}
+            />
+          ) : null}
+          <CurrentRequest request={currentRequest} />
+        </>
       ) : errorMessage ? (
         <EmptyState
           title="Could not load your request"
           detail={errorMessage}
-          action={
-            <Link
-              href="/student/new"
-              className="inline-flex min-h-11 items-center rounded-full px-5 text-sm font-medium text-primary hover:underline"
-            >
-              Start a request
-            </Link>
-          }
+          action={<Button onClick={retryLoad}>Try again</Button>}
         />
       ) : (
         <EmptyState
           title="No request yet"
-          detail="When you submit a clearance request, its office steps will start here as Pending."
+          detail="Submit a clearance request for this academic year to start tracking your office approvals."
           action={
             <Link
               href="/student/new"
@@ -152,6 +166,7 @@ function readCachedRequest(userId: number): ClearanceRequestView | null {
 }
 
 function CurrentRequest({ request }: { request: ClearanceRequestView }) {
+  const { language } = useLanguage();
   return (
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -163,7 +178,7 @@ function CurrentRequest({ request }: { request: ClearanceRequestView }) {
             {requestTypeLabel(request.type)} · {request.academicYear}
           </h2>
           <p className="mt-1.5 text-sm leading-relaxed text-muted">
-            {formatRequestStatus(request.status)}. Open the tracker to see comments and dates.
+            {translateStatus(request.status, language)}. Open the tracker to see comments and dates.
           </p>
         </div>
         <StatusBadge status={requestBadgeStatus(request.status)} />

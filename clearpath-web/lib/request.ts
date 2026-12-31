@@ -437,6 +437,71 @@ function firstString(...values: unknown[]): string | null {
   return null;
 }
 
+export type CancelRequestOutcome =
+  | { ok: true; request: ClearanceRequestView }
+  | { ok: false; message: string; status?: number };
+
+export function canCancelRequest(
+  request: Pick<ClearanceRequestView, "status" | "steps">,
+): boolean {
+  if (
+    request.status === "CANCELLED" ||
+    request.status === "COMPLETED" ||
+    request.status === "REJECTED"
+  ) {
+    return false;
+  }
+  if (request.steps.length === 0) return false;
+  return request.steps.every((step) => step.status === "PENDING");
+}
+
+export async function cancelClearanceRequest(
+  requestId: number,
+  fetchImpl: typeof fetch = fetch,
+): Promise<CancelRequestOutcome> {
+  try {
+    const response = await fetchImpl(`/api/requests/${encodeURIComponent(String(requestId))}/cancel`, {
+      method: "POST",
+      credentials: "include",
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+    });
+    const body: unknown = await safeReadJson(response);
+    if (response.ok && isSuccessEnvelope(body)) {
+      const parsed = readClearanceRequest(body.data);
+      if (parsed) {
+        return { ok: true, request: parsed };
+      }
+      return {
+        ok: false,
+        message: "The server returned an unexpected response while cancelling.",
+        status: response.status,
+      };
+    }
+    return {
+      ok: false,
+      message: cancelErrorMessage(response.status, body),
+      status: response.status,
+    };
+  } catch {
+    return {
+      ok: false,
+      message: "Could not reach the server. Check your connection and try again.",
+    };
+  }
+}
+
+function cancelErrorMessage(status: number, body: unknown): string {
+  const envelope = asRecord(body);
+  const raw = firstString(envelope?.error, envelope?.message);
+  if (raw) return raw;
+  if (status === 401) return "Sign in to continue.";
+  if (status === 403) return "Only the student who submitted this request can cancel it.";
+  if (status === 404) return "That clearance request was not found.";
+  if (status === 409) return "You can cancel only while every office step is still pending.";
+  return "Could not cancel the clearance request. Try again.";
+}
+
 async function safeReadJson(response: Response): Promise<unknown> {
   try {
     return await response.json();

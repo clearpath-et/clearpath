@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { StepDecisionDialog } from "@/components/home/step-decision-dialog";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -39,6 +40,7 @@ export function OfficeQueue() {
   const [filters, setFilters] = useState({ search: "", status: "PENDING" as QueueStatus });
   const [entries, setEntries] = useState<OfficeQueueEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [reloadCount, setReloadCount] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [activeDecision, setActiveDecision] = useState<ActiveDecision | null>(null);
   const [toast, setToast] = useState<QueueToast | null>(null);
@@ -50,7 +52,9 @@ export function OfficeQueue() {
       if (cancelled) return;
       if (result.ok) {
         setEntries(result.entries);
+        setErrorMessage(null);
       } else {
+        setEntries([]);
         setErrorMessage(result.message);
       }
       setLoading(false);
@@ -59,7 +63,7 @@ export function OfficeQueue() {
     return () => {
       cancelled = true;
     };
-  }, [filters]);
+  }, [filters, reloadCount]);
 
   useEffect(() => {
     if (!toast || toast.tone === "error") return;
@@ -82,6 +86,12 @@ export function OfficeQueue() {
     setLoading(true);
     setErrorMessage(null);
     setFilters({ search: "", status: "PENDING" });
+  }
+
+  function retryLoad() {
+    setLoading(true);
+    setErrorMessage(null);
+    setReloadCount((count) => count + 1);
   }
 
   function openDecision(entry: OfficeQueueEntry, mode: StepDecisionMode) {
@@ -196,19 +206,30 @@ export function OfficeQueue() {
         </div>
 
         {loading ? (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading office queue">
             <Skeleton className="h-16 w-full" />
             <Skeleton className="h-16 w-full" />
           </div>
         ) : errorMessage ? (
-          <EmptyState title="Could not load queue" detail={errorMessage} />
+          <EmptyState
+            title="Could not load queue"
+            detail={errorMessage}
+            action={<Button onClick={retryLoad}>Try again</Button>}
+          />
         ) : entries.length === 0 ? (
           <EmptyState
-            title={isClearQueue ? "Queue is clear" : "No matching steps"}
+            title={isClearQueue ? "No students are waiting." : "No matching steps"}
             detail={
               isClearQueue
-                ? "There are no students waiting for your office right now."
+                ? "New clearance requests for your office will appear here as soon as students submit them."
                 : "Try a different student name, university ID, or status."
+            }
+            action={
+              isClearQueue ? undefined : (
+                <Button variant="secondary" onClick={clearFilters}>
+                  Clear filters
+                </Button>
+              )
             }
           />
         ) : (

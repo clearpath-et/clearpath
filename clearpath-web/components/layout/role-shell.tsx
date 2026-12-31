@@ -4,10 +4,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { useLanguage } from "@/components/layout/language-provider";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { homeForRole } from "@/lib/auth";
+import { translateNavLabel, translateOfficeName } from "@/lib/i18n";
 import {
   formatRoleLabel,
   getNavItemsForRole,
@@ -22,13 +24,14 @@ export function RoleShell({ children }: RoleShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
+  const { language, toggleLanguage } = useLanguage();
   const [loggingOut, setLoggingOut] = useState(false);
 
   if (!user) {
     return null;
   }
 
-  const roleLabel = formatRoleLabel(user);
+  const roleLabel = translateOfficeName(formatRoleLabel(user), language);
   const personName = user.name;
   const navItems = getNavItemsForRole(user.role);
   const showSidebar = hasDesktopSidebar(user.role);
@@ -69,6 +72,18 @@ export function RoleShell({ children }: RoleShellProps) {
           </div>
 
           <div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={toggleLanguage}
+              aria-label={
+                language === "en" ? "Switch language to Amharic" : "Switch language to English"
+              }
+              className="inline-flex min-h-9 items-center gap-1 rounded-full border border-line bg-background px-2.5 text-xs font-semibold text-ink transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <span className={language === "en" ? "text-primary" : "text-muted"}>EN</span>
+              <span aria-hidden className="text-line">/</span>
+              <span className={language === "am" ? "text-primary" : "text-muted"}>አማ</span>
+            </button>
             {user.role === "STUDENT" ? <NotificationBell /> : null}
             <span
               className="hidden max-w-[140px] truncate text-sm font-medium text-ink sm:inline sm:max-w-[200px]"
@@ -82,7 +97,7 @@ export function RoleShell({ children }: RoleShellProps) {
               disabled={loggingOut}
               className="px-3 text-xs sm:px-5 sm:text-sm"
             >
-              {loggingOut ? "Logging out..." : "Log out"}
+              {translateNavLabel(loggingOut ? "Logging out..." : "Log out", language)}
             </Button>
           </div>
         </div>
@@ -104,7 +119,12 @@ export function RoleShell({ children }: RoleShellProps) {
               <Card className="p-3">
                 <ul className="flex flex-wrap gap-2">
                   {navItems.map((item) => (
-                    <NavLink key={item.href} href={item.href} label={item.label} pathname={pathname} />
+                    <NavLink
+                      key={item.href}
+                      href={item.href}
+                      label={translateNavLabel(item.label, language)}
+                      pathname={pathname}
+                    />
                   ))}
                 </ul>
               </Card>
@@ -121,7 +141,7 @@ export function RoleShell({ children }: RoleShellProps) {
                       <NavLink
                         key={item.href}
                         href={item.href}
-                        label={item.label}
+                        label={translateNavLabel(item.label, language)}
                         pathname={pathname}
                         stacked
                       />
@@ -136,7 +156,12 @@ export function RoleShell({ children }: RoleShellProps) {
             <Card className="p-3">
               <ul className="flex flex-wrap gap-2">
                 {navItems.map((item) => (
-                  <NavLink key={item.href} href={item.href} label={item.label} pathname={pathname} />
+                  <NavLink
+                    key={item.href}
+                    href={item.href}
+                    label={translateNavLabel(item.label, language)}
+                    pathname={pathname}
+                  />
                 ))}
               </ul>
             </Card>

@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useLanguage } from "@/components/layout/language-provider";
 import { Button } from "@/components/ui/button";
 import { formatBothCalendars } from "@/lib/ethiopianDate";
+import { translateOfficeName, translateStatus } from "@/lib/i18n";
 import {
   stepBadgeStatus,
   stepCommentText,
-  stepStatusLabel,
   type ClearanceRequestView,
 } from "@/lib/request";
 import {
@@ -40,6 +41,7 @@ export function RequestSteps({
   request: ClearanceRequestView;
   onRechecked?: (officeName: string, recheck: RecheckedStep) => void;
 }) {
+  const { language } = useLanguage();
   const [pendingStepId, setPendingStepId] = useState<number | null>(null);
   const [stepErrors, setStepErrors] = useState<Record<number, string>>({});
 
@@ -101,8 +103,12 @@ export function RequestSteps({
 
             <div className={`min-w-0 ${last ? "pb-0" : "pb-5"}`}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <p className="text-base font-semibold tracking-tight text-ink">{step.officeName}</p>
-                <p className={`text-sm font-medium ${LABEL[tone]}`}>{stepStatusLabel(step.status)}</p>
+                <p className="text-base font-semibold tracking-tight text-ink">
+                  {translateOfficeName(step.officeName, language)}
+                </p>
+                <p className={`text-sm font-medium ${LABEL[tone]}`}>
+                  {translateStatus(step.status, language)}
+                </p>
               </div>
 
               {tone === "rejected" ? (

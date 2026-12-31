@@ -61,6 +61,15 @@ export function RequestDetail({ requestId }: { requestId: string }) {
     });
   }
 
+  function handleCancelled(updated: ClearanceRequestView) {
+    setRequest(updated);
+    setToast({
+      id: Date.now(),
+      title: "Request cancelled",
+      message: "This clearance request has been cancelled.",
+    });
+  }
+
   if (loading) {
     return (
       <Card>
@@ -89,7 +98,11 @@ export function RequestDetail({ requestId }: { requestId: string }) {
   return (
     <>
       <Card>
-        <ProgressTracker request={request} onRechecked={handleRechecked} />
+        <ProgressTracker
+          request={request}
+          onRechecked={handleRechecked}
+          onCancelled={handleCancelled}
+        />
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
           <Link
             href="/student/requests"

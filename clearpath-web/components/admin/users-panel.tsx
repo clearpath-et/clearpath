@@ -362,10 +362,28 @@ export function UsersPanel() {
 
         {visibleUsers.length === 0 ? (
           <div className="px-5 py-8 sm:px-6">
-            <EmptyState
-              title="No matching accounts"
-              detail="Try another name, or clear the status filter."
-            />
+            {users.length === 0 ? (
+              <EmptyState
+                title="No accounts yet"
+                detail="Use the form above to add the first staff or student account."
+              />
+            ) : (
+              <EmptyState
+                title="No matching accounts"
+                detail="Try another name, or clear the status filter."
+                action={
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setQuery("");
+                      setFilter("all");
+                    }}
+                  >
+                    Clear filters
+                  </Button>
+                }
+              />
+            )}
           </div>
         ) : (
           <ul>

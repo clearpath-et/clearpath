@@ -85,6 +85,18 @@ export function RequestTracker() {
     });
   }
 
+  function handleCancelled(updated: ClearanceRequestView) {
+    setRequest(updated);
+    setRequests((current) =>
+      current.map((item) => (item.id === updated.id ? updated : item)),
+    );
+    setToast({
+      id: Date.now(),
+      title: "Request cancelled",
+      message: "This clearance request has been cancelled.",
+    });
+  }
+
   if (loading) {
     return (
       <Card>
@@ -134,6 +146,7 @@ export function RequestTracker() {
           request={request}
           otherRequests={requests}
           onRechecked={handleRechecked}
+          onCancelled={handleCancelled}
         />
       </Card>
       {toast ? (
