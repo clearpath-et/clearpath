@@ -8,7 +8,11 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatBothCalendars } from "@/lib/ethiopianDate";
 import { officeLabel, statusLabel } from "@/lib/i18n";
-import { loadOfficeQueue, type OfficeQueueEntry } from "@/lib/office-queue";
+import {
+  HISTORY_QUEUE_PAGE_SIZE,
+  loadOfficeQueue,
+  type OfficeQueueEntry,
+} from "@/lib/office-queue";
 import {
   decidedQueueEntries,
   loadOfficeHistory,
@@ -32,7 +36,7 @@ export function HistoryPanel() {
 
   useEffect(() => {
     let active = true;
-    loadOfficeQueue("", "ALL").then((result) => {
+    loadOfficeQueue("", "ALL", 1, HISTORY_QUEUE_PAGE_SIZE).then((result) => {
       if (!active) return;
       if (!result.ok) {
         setLoadError(result.message);

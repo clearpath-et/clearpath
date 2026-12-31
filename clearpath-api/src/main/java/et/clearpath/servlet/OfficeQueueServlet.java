@@ -24,6 +24,8 @@ public class OfficeQueueServlet extends HttpServlet {
     JsonUtil.writeOk(response, queueService.list(
         AuthCookie.read(request),
         request.getParameter("search"),
-        request.getParameter("status")));
+        request.getParameter("status"),
+        request.getParameter("page"),
+        request.getParameter("pageSize")));
   }
 }

@@ -12,12 +12,13 @@ import { Toast } from "@/components/ui/toast";
 import { officeLabel } from "@/lib/i18n";
 import { formatSubmittedAt, requestTypeLabel } from "@/lib/request";
 import {
+  DEFAULT_QUEUE_PAGE_SIZE,
   loadOfficeQueue,
+  queuePageCount,
   type OfficeQueueEntry,
   type QueueStatus,
 } from "@/lib/office-queue";
 import {
-  applyDecisionToQueue,
   type StepDecisionMode,
   type StepDecisionPayload,
 } from "@/lib/step-decision";
@@ -40,7 +41,11 @@ export function OfficeQueue() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<QueueStatus>("PENDING");
   const [filters, setFilters] = useState({ search: "", status: "PENDING" as QueueStatus });
+  const [page, setPage] = useState(1);
+  const [reloadToken, setReloadToken] = useState(0);
   const [entries, setEntries] = useState<OfficeQueueEntry[]>([]);
+  const [total, setTotal] = useState(0);
+  const [pageSize, setPageSize] = useState(DEFAULT_QUEUE_PAGE_SIZE);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [activeDecision, setActiveDecision] = useState<ActiveDecision | null>(null);
@@ -49,10 +54,18 @@ export function OfficeQueue() {
   useEffect(() => {
     let cancelled = false;
 
-    loadOfficeQueue(filters.search, filters.status).then((result) => {
+    loadOfficeQueue(filters.search, filters.status, page, DEFAULT_QUEUE_PAGE_SIZE).then((result) => {
       if (cancelled) return;
       if (result.ok) {
+        if (result.entries.length === 0 && result.page > 1 && result.total > 0) {
+          setPage(result.page - 1);
+          return;
+        }
         setEntries(result.entries);
+        setTotal(result.total);
+        setPage(result.page);
+        setPageSize(result.pageSize);
+        setErrorMessage(null);
       } else {
         setErrorMessage(result.message);
       }
@@ -62,7 +75,7 @@ export function OfficeQueue() {
     return () => {
       cancelled = true;
     };
-  }, [filters]);
+  }, [filters, page, reloadToken]);
 
   useEffect(() => {
     if (!toast || toast.tone === "error") return;
@@ -76,6 +89,7 @@ export function OfficeQueue() {
     event.preventDefault();
     setLoading(true);
     setErrorMessage(null);
+    setPage(1);
     setFilters({ search: search.trim(), status });
   }
 
@@ -84,7 +98,14 @@ export function OfficeQueue() {
     setStatus("PENDING");
     setLoading(true);
     setErrorMessage(null);
+    setPage(1);
     setFilters({ search: "", status: "PENDING" });
+  }
+
+  function goToPage(nextPage: number) {
+    setLoading(true);
+    setErrorMessage(null);
+    setPage(nextPage);
   }
 
   function openDecision(entry: OfficeQueueEntry, mode: StepDecisionMode) {
@@ -96,8 +117,9 @@ export function OfficeQueue() {
     mode: StepDecisionMode,
     decision: StepDecisionPayload,
   ) {
-    setEntries((current) => applyDecisionToQueue(current, filters.status, decision));
     setActiveDecision(null);
+    setLoading(true);
+    setReloadToken(Date.now());
 
     if (mode === "approve") {
       const ready = decision.requestStatus === "READY_FOR_REGISTRAR";
@@ -128,6 +150,9 @@ export function OfficeQueue() {
     ? "Department queue"
     : `${user?.office?.name ?? "Office"} queue`;
   const isClearQueue = filters.status === "PENDING" && !filters.search;
+  const pageCount = queuePageCount(total, pageSize);
+  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const rangeEnd = Math.min(page * pageSize, total);
 
   return (
     <div className="flex flex-col gap-4">
@@ -193,9 +218,13 @@ export function OfficeQueue() {
       <Card className="overflow-hidden">
         <div className="-mx-5 -mt-5 mb-5 flex items-center justify-between gap-3 border-b border-line bg-background/70 px-5 py-4 sm:-mx-6 sm:-mt-6 sm:mb-6 sm:px-6">
           <h2 className="font-semibold text-ink">
-            {loading ? "Loading queue..." : `${entries.length} ${entries.length === 1 ? "step" : "steps"}`}
+            {loading ? "Loading queue..." : `${total} ${total === 1 ? "step" : "steps"}`}
           </h2>
-          <span className="text-xs text-muted">Showing the first 100 results</span>
+          <span className="text-xs text-muted">
+            {loading || total === 0
+              ? "Page " + page
+              : `Showing ${rangeStart}–${rangeEnd} of ${total}`}
+          </span>
         </div>
 
         {loading ? (
@@ -291,6 +320,12 @@ export function OfficeQueue() {
                 </tbody>
               </table>
             </div>
+            <QueuePager
+              page={page}
+              pageCount={pageCount}
+              onPrevious={() => goToPage(page - 1)}
+              onNext={() => goToPage(page + 1)}
+            />
           </>
         )}
       </Card>
@@ -410,6 +445,44 @@ function DecisionChipButton({
     >
       {children}
     </button>
+  );
+}
+
+function QueuePager({
+  page,
+  pageCount,
+  onPrevious,
+  onNext,
+}: {
+  page: number;
+  pageCount: number;
+  onPrevious: () => void;
+  onNext: () => void;
+}) {
+  return (
+    <div className="mt-5 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-sm text-muted">
+        Page {page} of {pageCount}
+      </p>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={onPrevious}
+          disabled={page <= 1}
+          className="inline-flex min-h-11 items-center justify-center rounded-full border border-line bg-surface px-5 text-sm font-medium text-ink transition hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Previous
+        </button>
+        <button
+          type="button"
+          onClick={onNext}
+          disabled={page >= pageCount}
+          className="inline-flex min-h-11 items-center justify-center rounded-full border border-line bg-surface px-5 text-sm font-medium text-ink transition hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Next
+        </button>
+      </div>
+    </div>
   );
 }
 

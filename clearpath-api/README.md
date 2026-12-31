@@ -136,7 +136,7 @@ Success answers are `{ "success": true, "data": ... }`. Failures are `{ "success
 
 `GET /api/admin/offices` lists offices for `ADMIN`. `POST /api/admin/offices` lets `ADMIN` add an office with a `name` and `type`, for example Finance and `FINANCE`. Registrar cannot be added as a parallel office. A new office is included on the next student request. Older requests keep the steps they already have.
 
-`GET /api/office/queue` returns up to 100 clearance steps for the signed-in staff member's office. It defaults to `status=PENDING`; `status` can be `PENDING`, `APPROVED`, `REJECTED`, or `ALL`. The optional `search` parameter matches a student's name or university ID. Department heads see only the Department steps for students in their own department. The seed data includes a pending request for `UGR/1001/16` to exercise this queue.
+`GET /api/office/queue` returns one page of clearance steps for the signed-in staff member's office. It defaults to `status=PENDING`, `page=1`, and `pageSize=20`. `status` can be `PENDING`, `APPROVED`, `REJECTED`, or `ALL`. `pageSize` can be 1 to 100. The optional `search` parameter matches a student's name or university ID. The reply is `items`, `total`, `page`, and `pageSize`. Department heads see only the Department steps for students in their own department. The seed data includes a pending request for `UGR/1001/16` to exercise this queue.
 
 `GET /api/office/history?requestId=` starts from a queue row and returns that student's earlier `APPROVED` and `REJECTED` steps for the staff member's own office, including comments. Library staff do not see dormitory comments. A department head sees only students in their own department.
 

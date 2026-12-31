@@ -7836,6 +7836,162 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Issue 58 - Office Queue Pagination",
+      "description": "Issue #58: GET /api/office/queue takes page and pageSize, returns items and total, and page 2 does not repeat page 1.",
+      "item": [
+        {
+          "name": "Login as Library staff",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jar = pm.cookies.jar();",
+                  "jar.clear(pm.collectionVariables.get('baseUrl'), function () {});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('library staff can sign in', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().success).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"universityId\": \"LIB/0001\",\n  \"password\": \"Library123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Queue page 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('queue page 1 returns items and a total', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.items).to.be.an('array');",
+                  "  pm.expect(data.total).to.be.a('number');",
+                  "  pm.expect(data.page).to.eql(1);",
+                  "  pm.expect(data.pageSize).to.eql(1);",
+                  "  if (data.items.length > 0) {",
+                  "    pm.collectionVariables.set('queuePage1StepId', String(data.items[0].stepId));",
+                  "  }",
+                  "  pm.collectionVariables.set('queueTotal', String(data.total));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/office/queue?status=ALL&page=1&pageSize=1"
+          }
+        },
+        {
+          "name": "Queue page 2 does not repeat page 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('queue page 2 does not repeat page 1', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.page).to.eql(2);",
+                  "  pm.expect(data.pageSize).to.eql(1);",
+                  "  const total = Number(pm.collectionVariables.get('queueTotal') || '0');",
+                  "  if (total >= 2) {",
+                  "    pm.expect(data.items).to.have.lengthOf(1);",
+                  "    pm.expect(String(data.items[0].stepId)).to.not.eql(pm.collectionVariables.get('queuePage1StepId'));",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/office/queue?status=ALL&page=2&pageSize=1"
+          }
+        },
+        {
+          "name": "Keep search and status on page 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('page 2 keeps search and status filters', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.page).to.eql(2);",
+                  "  data.items.forEach(function (item) {",
+                  "    pm.expect(item.status).to.eql('PENDING');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/office/queue?search=UGR&status=PENDING&page=2&pageSize=1"
+          }
+        }
+      ]
     }
   ]
 }

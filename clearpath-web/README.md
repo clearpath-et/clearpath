@@ -54,7 +54,7 @@ An admin opens [http://localhost:3000/admin/users](http://localhost:3000/admin/u
 
 An admin opens [http://localhost:3000/admin/offices](http://localhost:3000/admin/offices) to see the office list from `GET /api/admin/offices` and to add an office with `POST /api/admin/offices`. A new office appears on the next student request.
 
-Office staff and the department head open [http://localhost:3000/office/history](http://localhost:3000/office/history) to see earlier approvals and rejections. The page reads decided rows from `GET /api/office/queue` and `GET /api/office/history?requestId=`.
+Office staff and the department head open [http://localhost:3000/office](http://localhost:3000/office) for the queue. The page reads one page from `GET /api/office/queue?page=&pageSize=` and keeps the search and status filter when moving to the next or previous page. History still reads decided rows from `GET /api/office/queue` with `status=ALL` and `pageSize=100`, then opens `GET /api/office/history?requestId=`.
 
 ## Proxy
 

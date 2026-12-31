@@ -5,6 +5,7 @@ import et.clearpath.model.CurrentUser;
 import et.clearpath.model.Department;
 import et.clearpath.model.Office;
 import et.clearpath.model.OfficeQueueEntry;
+import et.clearpath.model.OfficeQueuePage;
 import org.junit.jupiter.api.Test;
 
 import java.sql.SQLException;
@@ -31,9 +32,15 @@ class OfficeQueueServiceTest {
     FakeStore store = new FakeStore();
     OfficeQueueService service = new OfficeQueueService(token -> LIBRARY_STAFF, store);
 
-    assertEquals(List.of(ENTRY), service.list("staff-token", "", null));
+    var page = service.list("staff-token", "", null, null, null);
+    assertEquals(List.of(ENTRY), page.getItems());
+    assertEquals(1, page.getTotal());
+    assertEquals(1, page.getPage());
+    assertEquals(OfficeQueueService.DEFAULT_PAGE_SIZE, page.getPageSize());
     assertEquals(1L, store.officeId);
     assertEquals("PENDING", store.status);
+    assertEquals(1, store.page);
+    assertEquals(OfficeQueueService.DEFAULT_PAGE_SIZE, store.pageSize);
   }
 
   @Test
@@ -41,11 +48,13 @@ class OfficeQueueServiceTest {
     FakeStore store = new FakeStore();
     OfficeQueueService service = new OfficeQueueService(token -> DEPARTMENT_HEAD, store);
 
-    service.list("head-token", "Selam", "all");
+    service.list("head-token", "Selam", "all", "2", "10");
 
     assertEquals(1L, store.departmentId);
     assertEquals("Selam", store.search);
     assertEquals("ALL", store.status);
+    assertEquals(2, store.page);
+    assertEquals(10, store.pageSize);
   }
 
   @Test
@@ -53,10 +62,10 @@ class OfficeQueueServiceTest {
     CurrentUser student = new CurrentUser(7L, "Selam", "STUDENT", null, null);
     OfficeQueueService service = new OfficeQueueService(token -> student, new FakeStore());
     ApiException forbidden = assertThrows(
-        ApiException.class, () -> service.list("student-token", "", "PENDING"));
+        ApiException.class, () -> service.list("student-token", "", "PENDING", null, null));
     ApiException invalidStatus = assertThrows(
         ApiException.class, () -> new OfficeQueueService(token -> LIBRARY_STAFF, new FakeStore())
-            .list("staff-token", "", "WAITING"));
+            .list("staff-token", "", "WAITING", null, null));
 
     assertEquals(403, forbidden.getStatus());
     assertEquals(400, invalidStatus.getStatus());
@@ -66,11 +75,11 @@ class OfficeQueueServiceTest {
   void rejectsMissingSessionAndOverlongSearch() {
     ApiException unauthorized = assertThrows(
         ApiException.class, () -> new OfficeQueueService(token -> null, new FakeStore())
-            .list(null, "", null));
+            .list(null, "", null, null, null));
     ApiException longSearch = assertThrows(
         ApiException.class,
         () -> new OfficeQueueService(token -> LIBRARY_STAFF, new FakeStore())
-            .list("staff-token", "x".repeat(OfficeQueueService.MAX_SEARCH_LENGTH + 1), null));
+            .list("staff-token", "x".repeat(OfficeQueueService.MAX_SEARCH_LENGTH + 1), null, null, null));
 
     assertEquals(401, unauthorized.getStatus());
     assertEquals(400, longSearch.getStatus());
@@ -88,15 +97,26 @@ class OfficeQueueServiceTest {
     assertEquals(403, assertThrows(
         ApiException.class,
         () -> new OfficeQueueService(token -> deptTypeStaff, new FakeStore())
-            .list("staff-token", "", "PENDING")).getStatus());
+            .list("staff-token", "", "PENDING", null, null)).getStatus());
     assertEquals(403, assertThrows(
         ApiException.class,
         () -> new OfficeQueueService(token -> registrarTypeStaff, new FakeStore())
-            .list("staff-token", "", "PENDING")).getStatus());
+            .list("staff-token", "", "PENDING", null, null)).getStatus());
     assertEquals(403, assertThrows(
         ApiException.class,
         () -> new OfficeQueueService(token -> headNoOffice, new FakeStore())
-            .list("head-token", "", "PENDING")).getStatus());
+            .list("head-token", "", "PENDING", null, null)).getStatus());
+  }
+
+  @Test
+  void rejectsInvalidPageAndPageSize() {
+    OfficeQueueService service = new OfficeQueueService(token -> LIBRARY_STAFF, new FakeStore());
+    assertEquals(400, assertThrows(
+        ApiException.class, () -> service.list("staff-token", "", "PENDING", "0", "20")).getStatus());
+    assertEquals(400, assertThrows(
+        ApiException.class, () -> service.list("staff-token", "", "PENDING", "1", "0")).getStatus());
+    assertEquals(400, assertThrows(
+        ApiException.class, () -> service.list("staff-token", "", "PENDING", "1", "101")).getStatus());
   }
 
   private static final class FakeStore implements OfficeQueueService.QueueStore {
@@ -104,23 +124,31 @@ class OfficeQueueServiceTest {
     private long departmentId = -1L;
     private String search;
     private String status;
+    private int page;
+    private int pageSize;
 
     @Override
-    public List<OfficeQueueEntry> findForOffice(long id, String query, String filter)
+    public OfficeQueuePage findForOffice(
+        long id, String query, String filter, int pageNumber, int size)
         throws SQLException {
       officeId = id;
       search = query;
       status = filter;
-      return List.of(ENTRY);
+      page = pageNumber;
+      pageSize = size;
+      return new OfficeQueuePage(List.of(ENTRY), 1, pageNumber, size);
     }
 
     @Override
-    public List<OfficeQueueEntry> findForDepartment(long id, String query, String filter)
+    public OfficeQueuePage findForDepartment(
+        long id, String query, String filter, int pageNumber, int size)
         throws SQLException {
       departmentId = id;
       search = query;
       status = filter;
-      return List.of(ENTRY);
+      page = pageNumber;
+      pageSize = size;
+      return new OfficeQueuePage(List.of(ENTRY), 1, pageNumber, size);
     }
   }
 }
