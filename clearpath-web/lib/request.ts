@@ -195,6 +195,9 @@ export function stepDateText(step: ClearanceStepView, submittedAt: string | null
 }
 
 export function trackerHeadline(request: ClearanceRequestView): string {
+  if (request.status === "CANCELLED") {
+    return "This request was cancelled.";
+  }
   const blocked = request.steps.find((step) => step.status === "REJECTED");
   if (blocked) return `${blocked.officeName} is blocking this request.`;
   const waiting = request.steps.find((step) => step.status === "PENDING");

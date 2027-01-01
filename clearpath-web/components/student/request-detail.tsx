@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { CancelRequest } from "@/components/student/cancel-request";
 import { ProgressTracker } from "@/components/student/progress-tracker";
 import { TrackerSkeleton } from "@/components/student/tracker-skeleton";
 import { Card } from "@/components/ui/card";
@@ -52,6 +53,15 @@ export function RequestDetail({ requestId }: { requestId: string }) {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
+  function handleCancelled(cancelled: ClearanceRequestView) {
+    setRequest(cancelled);
+    setToast({
+      id: Date.now(),
+      title: "Request cancelled",
+      message: "This request is cancelled. You can submit a new one later.",
+    });
+  }
+
   function handleRechecked(officeName: string, recheck: RecheckedStep) {
     setRequest((current) => (current ? applyRecheckToRequest(current, recheck) : current));
     setToast({
@@ -91,6 +101,7 @@ export function RequestDetail({ requestId }: { requestId: string }) {
       <Card>
         <ProgressTracker request={request} onRechecked={handleRechecked} />
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <CancelRequest request={request} onCancelled={handleCancelled} />
           <Link
             href="/student/requests"
             className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-white hover:bg-primary/90"
@@ -106,7 +117,7 @@ export function RequestDetail({ requestId }: { requestId: string }) {
         </div>
       </Card>
       {toast ? (
-        <div className="fixed inset-x-4 bottom-4 z-40 sm:left-auto sm:right-6 sm:w-[24rem]">
+        <div className="fixed inset-x-4 bottom-24 z-40 sm:bottom-4 sm:left-auto sm:right-6 sm:w-[24rem]">
           <Toast
             tone="success"
             title={toast.title}

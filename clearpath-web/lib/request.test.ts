@@ -105,6 +105,18 @@ describe("active requests", () => {
 });
 
 describe("tracker copy", () => {
+  it("says a cancelled request was cancelled", () => {
+    assert.equal(
+      trackerHeadline(
+        sampleRequest({
+          status: "CANCELLED",
+          steps: [sampleStep({ officeName: "Library", status: "PENDING" })],
+        }),
+      ),
+      "This request was cancelled.",
+    );
+  });
+
   it("names the office that is still waiting", () => {
     assert.equal(
       trackerHeadline(

@@ -1,6 +1,10 @@
 export type QueueStatus = "PENDING" | "APPROVED" | "REJECTED" | "ALL";
 export type QueueStepStatus = Exclude<QueueStatus, "ALL">;
 
+export const DEFAULT_QUEUE_PAGE = 1;
+export const DEFAULT_QUEUE_PAGE_SIZE = 20;
+export const HISTORY_QUEUE_PAGE_SIZE = 100;
+
 export type OfficeQueueEntry = {
   stepId: number;
   requestId: number;
@@ -16,15 +20,29 @@ export type OfficeQueueEntry = {
   submittedAt: string | null;
 };
 
+export type OfficeQueuePage = {
+  entries: OfficeQueueEntry[];
+  total: number;
+  page: number;
+  pageSize: number;
+};
+
 export type OfficeQueueResult =
-  | { ok: true; entries: OfficeQueueEntry[] }
+  | ({ ok: true } & OfficeQueuePage)
   | { ok: false; message: string };
 
 export async function loadOfficeQueue(
   search: string,
   status: QueueStatus,
+  page = DEFAULT_QUEUE_PAGE,
+  pageSize = DEFAULT_QUEUE_PAGE_SIZE,
 ): Promise<OfficeQueueResult> {
-  const params = new URLSearchParams({ search, status });
+  const params = new URLSearchParams({
+    search,
+    status,
+    page: String(page),
+    pageSize: String(pageSize),
+  });
   try {
     const response = await fetch(`/api/office/queue?${params.toString()}`, {
       method: "GET",
@@ -33,16 +51,12 @@ export async function loadOfficeQueue(
       headers: { Accept: "application/json" },
     });
     const body: unknown = await safeReadJson(response);
-    if (response.ok && isSuccessEnvelope(body) && Array.isArray(body.data)) {
-      const entries: OfficeQueueEntry[] = [];
-      for (const item of body.data) {
-        const entry = readOfficeQueueEntry(item);
-        if (!entry) {
-          return { ok: false, message: "Could not read the office queue. Try again." };
-        }
-        entries.push(entry);
+    if (response.ok && isSuccessEnvelope(body)) {
+      const parsed = readOfficeQueuePage(body.data);
+      if (!parsed) {
+        return { ok: false, message: "Could not read the office queue. Try again." };
       }
-      return { ok: true, entries };
+      return { ok: true, ...parsed };
     }
     return { ok: false, message: queueErrorMessage(response.status, body) };
   } catch {
@@ -51,6 +65,27 @@ export async function loadOfficeQueue(
       message: "Could not reach the server. Check your connection and try again.",
     };
   }
+}
+
+export function readOfficeQueuePage(value: unknown): OfficeQueuePage | null {
+  const data = asRecord(value);
+  if (!data) return null;
+  if (!Array.isArray(data.items)) return null;
+  if (typeof data.total !== "number" || typeof data.page !== "number") return null;
+  if (typeof data.pageSize !== "number") return null;
+
+  const entries: OfficeQueueEntry[] = [];
+  for (const item of data.items) {
+    const entry = readOfficeQueueEntry(item);
+    if (!entry) return null;
+    entries.push(entry);
+  }
+  return {
+    entries,
+    total: data.total,
+    page: data.page,
+    pageSize: data.pageSize,
+  };
 }
 
 export function readOfficeQueueEntry(value: unknown): OfficeQueueEntry | null {
@@ -89,6 +124,11 @@ export function readOfficeQueueEntry(value: unknown): OfficeQueueEntry | null {
     comment: typeof data.comment === "string" ? data.comment : null,
     submittedAt: typeof data.submittedAt === "string" ? data.submittedAt : null,
   };
+}
+
+export function queuePageCount(total: number, pageSize: number): number {
+  if (pageSize < 1) return 1;
+  return Math.max(1, Math.ceil(total / pageSize));
 }
 
 function queueErrorMessage(status: number, body: unknown): string {

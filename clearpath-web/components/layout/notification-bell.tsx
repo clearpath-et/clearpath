@@ -15,7 +15,13 @@ import {
   type NotificationItem,
 } from "@/lib/notifications";
 
-export function NotificationBell() {
+export function NotificationBell({
+  placement = "header",
+  label,
+}: {
+  placement?: "header" | "nav";
+  label?: string;
+}) {
   const router = useRouter();
   const containerRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -115,42 +121,64 @@ export function NotificationBell() {
     }
   }
 
+  const nav = placement === "nav";
+  const visibleLabel = label ?? "Notifications";
+
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className={nav ? "relative flex w-full justify-center" : "relative"}>
       <button
         type="button"
         onClick={handleToggle}
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={
-          unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications"
+          unreadCount > 0 ? `${visibleLabel} (${unreadCount} unread)` : visibleLabel
         }
-        className="relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary"
+        className={
+          nav
+            ? `relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-2 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary ${
+                open ? "text-primary" : "text-muted"
+              }`
+            : "relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary"
+        }
       >
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden>
-          <path
-            d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0v1a3 3 0 1 1-6 0v-1m6 0H9"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-        {badge ? (
+        {nav ? (
           <span
             aria-hidden
-            className="absolute -top-1 -right-1 inline-flex min-w-5 items-center justify-center rounded-full bg-rejected px-1.5 py-0.5 text-[11px] leading-none font-semibold text-white"
-          >
-            {badge}
-          </span>
+            className={`h-1 w-8 rounded-full ${open ? "bg-primary" : "bg-transparent"}`}
+          />
         ) : null}
+        <span className="relative inline-flex">
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden>
+            <path
+              d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0v1a3 3 0 1 1-6 0v-1m6 0H9"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          {badge ? (
+            <span
+              aria-hidden
+              className="absolute -top-1 -right-2 inline-flex min-w-5 items-center justify-center rounded-full bg-rejected px-1.5 py-0.5 text-[11px] leading-none font-semibold text-white"
+            >
+              {badge}
+            </span>
+          ) : null}
+        </span>
+        {nav ? visibleLabel : null}
       </button>
 
       {open ? (
         <div
           role="dialog"
           aria-label="Notifications"
-          className="absolute right-0 z-50 mt-2 w-[min(calc(100vw-1.5rem),22rem)]"
+          className={
+            nav
+              ? "absolute right-0 bottom-full z-50 mb-2 w-[min(calc(100vw-1.5rem),22rem)]"
+              : "absolute right-0 z-50 mt-2 w-[min(calc(100vw-1.5rem),22rem)]"
+          }
         >
           <Card className="p-3 shadow-lg">
             <div className="flex items-center justify-between gap-2 border-b border-line px-2 pb-2">

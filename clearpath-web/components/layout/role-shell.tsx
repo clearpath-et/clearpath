@@ -7,6 +7,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { LanguageToggle } from "@/components/i18n/language-toggle";
 import { useLanguage } from "@/components/i18n/language-provider";
 import { NotificationBell } from "@/components/layout/notification-bell";
+import { StudentBottomNav } from "@/components/layout/student-bottom-nav";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { homeForRole } from "@/lib/auth";
@@ -72,7 +73,11 @@ export function RoleShell({ children }: RoleShellProps) {
           </div>
 
           <div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
-            {user.role === "STUDENT" ? <NotificationBell /> : null}
+            {user.role === "STUDENT" ? (
+              <div className="hidden sm:block">
+                <NotificationBell />
+              </div>
+            ) : null}
             <LanguageToggle />
             <span
               className="hidden max-w-[140px] truncate text-sm font-medium text-ink sm:inline sm:max-w-[200px]"
@@ -100,7 +105,7 @@ export function RoleShell({ children }: RoleShellProps) {
       <div
         className={`mx-auto max-w-6xl px-4 py-6 sm:px-8 ${
           showSidebar ? "lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-8" : ""
-        } ${user.role === "STUDENT" ? "pb-8" : ""}`}
+        } ${user.role === "STUDENT" ? "pb-28 sm:pb-8" : ""}`}
       >
         {showSidebar ? (
           <>
@@ -150,6 +155,11 @@ export function RoleShell({ children }: RoleShellProps) {
                     href={item.href}
                     label={t(item.key)}
                     pathname={pathname}
+                    className={
+                      item.href === "/student" || item.href === "/student/new"
+                        ? "hidden sm:list-item"
+                        : undefined
+                    }
                   />
                 ))}
               </ul>
@@ -159,6 +169,7 @@ export function RoleShell({ children }: RoleShellProps) {
 
         <div className="min-w-0">{children}</div>
       </div>
+      {user.role === "STUDENT" ? <StudentBottomNav /> : null}
     </div>
   );
 }
@@ -170,17 +181,19 @@ function NavLink({
   label,
   pathname,
   stacked = false,
+  className,
 }: {
   href: string;
   label: string;
   pathname: string;
   stacked?: boolean;
+  className?: string;
 }) {
   const active = ROOT_HREFS.has(href)
     ? pathname === href
     : pathname === href || pathname.startsWith(`${href}/`);
   return (
-    <li>
+    <li className={className}>
       <Link
         href={href}
         aria-current={active ? "page" : undefined}
