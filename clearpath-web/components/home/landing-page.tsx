@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { LandingVerify } from "@/components/home/landing-verify";
 import { LanguageToggle } from "@/components/i18n/language-toggle";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 
 const STEPS = [
   {
@@ -42,6 +43,7 @@ export function LandingPage() {
             </span>
           </Link>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <LanguageToggle />
             <Link
               href="/login"

@@ -6,6 +6,7 @@ import { useLanguage } from "@/components/i18n/language-provider";
 import { StepDecisionDialog } from "@/components/home/step-decision-dialog";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge, type RequestStatus } from "@/components/ui/status-badge";
 import { Toast } from "@/components/ui/toast";
@@ -106,6 +107,12 @@ export function OfficeQueue() {
     setLoading(true);
     setErrorMessage(null);
     setPage(nextPage);
+  }
+
+  function retryLoad() {
+    setLoading(true);
+    setErrorMessage(null);
+    setReloadToken(Date.now());
   }
 
   function openDecision(entry: OfficeQueueEntry, mode: StepDecisionMode) {
@@ -218,29 +225,35 @@ export function OfficeQueue() {
       <Card className="overflow-hidden">
         <div className="-mx-5 -mt-5 mb-5 flex items-center justify-between gap-3 border-b border-line bg-background/70 px-5 py-4 sm:-mx-6 sm:-mt-6 sm:mb-6 sm:px-6">
           <h2 className="font-semibold text-ink">
-            {loading ? "Loading queue..." : `${total} ${total === 1 ? "step" : "steps"}`}
+            {loading
+              ? "Loading queue..."
+              : errorMessage
+                ? "Queue unavailable"
+                : `${total} ${total === 1 ? "step" : "steps"}`}
           </h2>
           <span className="text-xs text-muted">
-            {loading || total === 0
+            {loading || errorMessage || total === 0
               ? "Page " + page
               : `Showing ${rangeStart}–${rangeEnd} of ${total}`}
           </span>
         </div>
 
         {loading ? (
-          <div className="flex flex-col gap-3">
-            <Skeleton className="h-16 w-full" />
-            <Skeleton className="h-16 w-full" />
+          <div className="flex flex-col gap-3" aria-busy="true" aria-live="polite">
+            <p className="sr-only">Loading the office queue</p>
+            <Skeleton className="h-20 w-full rounded-2xl" />
+            <Skeleton className="h-20 w-full rounded-2xl" />
+            <Skeleton className="h-20 w-full rounded-2xl" />
           </div>
         ) : errorMessage ? (
-          <EmptyState title="Could not load queue" detail={errorMessage} />
+          <LoadError title="Could not load the queue" detail={errorMessage} onRetry={retryLoad} />
         ) : entries.length === 0 ? (
           <EmptyState
-            title={isClearQueue ? "Queue is clear" : "No matching steps"}
+            title={isClearQueue ? "No students are waiting." : "No matching steps"}
             detail={
               isClearQueue
-                ? "There are no students waiting for your office right now."
-                : "Try a different student name, university ID, or status."
+                ? "When a student submits a request, the pending step for your office will appear here."
+                : "Try another name or university ID, or clear the status filter to see the full queue."
             }
           />
         ) : (

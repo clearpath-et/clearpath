@@ -8,6 +8,7 @@ import { CertificateDownload } from "@/components/student/certificate-download";
 import { RequestSteps } from "@/components/student/request-steps";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { canDownloadCertificate } from "@/lib/certificate";
@@ -39,6 +40,7 @@ export function StudentHome() {
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [currentRequest, setCurrentRequest] = useState<ClearanceRequestView | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
 
   useEffect(() => {
     if (!user) return;
@@ -59,7 +61,8 @@ export function StudentHome() {
         setCurrentRequest(next);
         setErrorMessage(null);
         if (next) saveLastRequest(userId, next);
-      } else if (!cached) {
+      } else {
+        setCurrentRequest(null);
         setErrorMessage(mine.message);
       }
       setLoading(false);
@@ -69,7 +72,13 @@ export function StudentHome() {
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, reloadToken]);
+
+  function retryLoad() {
+    setLoading(true);
+    setErrorMessage(null);
+    setReloadToken(Date.now());
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -112,35 +121,29 @@ export function StudentHome() {
       </Card>
 
       {loading && !currentRequest ? (
-        <Card className="flex flex-col gap-3">
+        <Card className="flex flex-col gap-3" aria-busy="true" aria-live="polite">
+          <p className="sr-only">Loading your request</p>
           <Skeleton className="h-4 w-28" />
           <Skeleton className="h-7 w-48" />
           <Skeleton className="h-11 w-full" />
           <Skeleton className="h-11 w-full" />
         </Card>
-      ) : currentRequest ? (
-        <CurrentRequest request={currentRequest} />
       ) : errorMessage ? (
-        <EmptyState
+        <LoadError
           title="Could not load your request"
           detail={errorMessage}
-          action={
-            <Link
-              href="/student/new"
-              className="inline-flex min-h-11 items-center rounded-full px-5 text-sm font-medium text-primary hover:underline"
-            >
-              Start a request
-            </Link>
-          }
+          onRetry={retryLoad}
         />
+      ) : currentRequest ? (
+        <CurrentRequest request={currentRequest} />
       ) : (
         <EmptyState
           title="No request yet"
-          detail="When you submit a clearance request, its office steps will start here as Pending."
+          detail="Start a clearance request for this academic year. Each office step will show here as Pending."
           action={
             <Link
               href="/student/new"
-              className="inline-flex min-h-11 items-center rounded-full px-5 text-sm font-medium text-primary hover:underline"
+              className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-medium text-white hover:bg-primary/90"
             >
               Start a request
             </Link>

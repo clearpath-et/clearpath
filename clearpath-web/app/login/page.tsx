@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { GuestOnly } from "@/components/auth/guest-only";
 import { LoginForm } from "@/components/auth/login-form";
 import { LanguageToggle } from "@/components/i18n/language-toggle";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Card } from "@/components/ui/card";
 
 export const metadata: Metadata = {
@@ -34,6 +35,7 @@ export default function LoginPage() {
             <span className="text-2xl font-semibold leading-none tracking-tight">ClearPath</span>
           </Link>
           <div className="flex items-center gap-3">
+            <ThemeToggle />
             <LanguageToggle />
             <Link href="/register" className="text-sm font-medium text-primary hover:underline">
               Register

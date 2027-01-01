@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Toast } from "@/components/ui/toast";
 import {
@@ -107,15 +107,15 @@ export function RegistrarQueue() {
           <Skeleton className="mt-px h-28 w-full rounded-none" />
         </div>
       ) : errorMessage ? (
-        <EmptyState
+        <LoadError
           title="Could not load the ready list"
           detail={errorMessage}
-          action={<Button onClick={retryLoad}>Try again</Button>}
+          onRetry={retryLoad}
         />
       ) : entries.length === 0 ? (
         <EmptyState
-          title="No one is waiting"
-          detail="A student appears here after Library, Dormitory, Cafeteria, and Department approve."
+          title="No students are waiting."
+          detail="A student appears here after Library, Dormitory, Cafeteria, and Department approve. Check back after those offices finish."
         />
       ) : (
         <ul className="divide-y divide-line border-y border-line bg-surface" aria-label="Ready for registrar">

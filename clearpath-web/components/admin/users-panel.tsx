@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { LoadError } from "@/components/ui/load-error";
 import { Field, SelectField } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -198,19 +199,13 @@ export function UsersPanel() {
 
   if (phase === "error") {
     return (
-      <EmptyState
+      <LoadError
         title="Could not load users"
         detail={loadError ?? "The user list did not answer. Try again in a moment."}
-        action={
-          <Button
-            onClick={() => {
-              setPhase("loading");
-              setAttempt((value) => value + 1);
-            }}
-          >
-            Try again
-          </Button>
-        }
+        onRetry={() => {
+          setPhase("loading");
+          setAttempt((value) => value + 1);
+        }}
       />
     );
   }
@@ -363,8 +358,12 @@ export function UsersPanel() {
         {visibleUsers.length === 0 ? (
           <div className="px-5 py-8 sm:px-6">
             <EmptyState
-              title="No matching accounts"
-              detail="Try another name, or clear the status filter."
+              title={users.length === 0 ? "No accounts yet." : "No matching accounts"}
+              detail={
+                users.length === 0
+                  ? "Add a person with the form above. New accounts can sign in after you save them."
+                  : "Try another name, or clear the status filter to see every account."
+              }
             />
           </div>
         ) : (

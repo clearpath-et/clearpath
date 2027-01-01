@@ -16,6 +16,7 @@ describe("i18n labels", () => {
     assert.equal(t("en", "nav.home"), "Home");
     assert.equal(t("en", "nav.request"), "Request");
     assert.equal(t("en", "nav.alerts"), "Alerts");
+    assert.equal(t("en", "theme.toDark"), "Switch to dark theme");
     assert.equal(statusLabel("en", "pending"), "Pending");
     assert.equal(officeLabel("en", "LIBRARY", "Library"), "Library");
   });
@@ -25,6 +26,7 @@ describe("i18n labels", () => {
     assert.equal(t("am", "nav.history"), "ታሪክ");
     assert.equal(t("am", "nav.request"), "ጥያቄ");
     assert.equal(t("am", "nav.alerts"), "ማስታወቂያ");
+    assert.equal(t("am", "theme.toLight"), "ወደ ብርሃን ገጽታ ቀይር");
     assert.equal(statusLabel("am", "approved"), "ጸድቋል");
     assert.equal(statusLabel("am", "rejected"), "ተቀባይነት አላገኘም");
     assert.equal(officeLabel("am", "CAFETERIA", "Cafeteria"), "ካፌቴሪያ");

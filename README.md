@@ -15,6 +15,8 @@ psql "$CLEARPATH_DB_URL" -f db/seed.sql
 
 [`db/schema.sql`](db/schema.sql) creates the eight tables and the five starting offices: Library, Dormitory, Cafeteria, Department, and Registrar. The diagram those tables follow is [`docs/er-diagram.md`](docs/er-diagram.md).
 
+To keep a copy of the demo data, run the backup script and follow the restore steps in [`db/README.md`](db/README.md).
+
 These passwords are for the demo only.
 
 | Role | University ID | Password |
