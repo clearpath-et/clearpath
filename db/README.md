@@ -29,6 +29,38 @@ psql "$CLEARPATH_DB_URL" -f db/seed.sql
 
 The demo university IDs and passwords are in the project [README](../README.md). The SQL file stores only BCrypt hashes.
 
+## Backup and restore
+
+ClearPath stores data in Neon Postgres, so the backup script uses `pg_dump` rather than a MySQL dump. Run it from the repo root. It reads `CLEARPATH_DB_URL` from the environment or from `clearpath-api/.env`, writes `db/backups/clearpath-YYYYMMDD-HHMMSS.sql`, and does not print the connection string. Those dump files stay off git because they can contain password hashes. Demo hashes belong in `seed.sql` only.
+
+```bash
+bash scripts/backup-db.sh
+```
+
+On Windows PowerShell:
+
+```powershell
+powershell -File scripts/backup-db.ps1
+```
+
+If `pg_dump` is not installed, the script uses Docker `postgres:18`, which matches the current Neon server. A daily copy can be scheduled with Task Scheduler or cron, for example `0 2 * * *`. Old dumps older than 14 days are removed after a successful run.
+
+Restore replaces the current tables. Use the matching restore script and pass `--yes` or `-Yes`:
+
+```bash
+bash scripts/restore-db.sh --yes db/backups/clearpath-YYYYMMDD-HHMMSS.sql
+```
+
+```powershell
+powershell -File scripts/restore-db.ps1 -Yes -Dump db/backups/clearpath-YYYYMMDD-HHMMSS.sql
+```
+
+Neon pooled URLs cannot run `pg_dump`. The scripts switch a `-pooler` host to the direct host before they connect.
+
+## Indexes and slow queries
+
+The office queue filters `clearance_steps` by `office_id` and `status`. `idx_steps_office_status` covers that pair, and `idx_requests_student_id` covers a student's own requests. After those indexes, a warm `GET /api/office/queue` on the seeded list stayed under 500 ms. No slower query showed up while checking the schema indexes.
+
 ## Report counts
 
 `report-check.sql` holds plain SQL counts for `GET /api/admin/reports/summary`. Run it and compare each result with the API response:

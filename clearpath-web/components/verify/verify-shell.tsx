@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useAuth } from "@/components/auth/auth-provider";
 import { LanguageToggle } from "@/components/i18n/language-toggle";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { homeForRole } from "@/lib/auth";
 
 export function VerifyShell({ children }: { children: React.ReactNode }) {
@@ -29,6 +30,7 @@ export function VerifyShell({ children }: { children: React.ReactNode }) {
             <span className="text-2xl font-semibold leading-none tracking-tight">ClearPath</span>
           </Link>
           <div className="flex items-center gap-3">
+            <ThemeToggle />
             <LanguageToggle />
             {signedIn ? (
               <Link

@@ -28,6 +28,10 @@ The landing page explains ClearPath in one screen, with **Log in** and a small c
 
 The top bar has an English / Amharic switch. It translates navigation labels, Pending / Approved / Rejected, and the office names. English is the default. The choice is stored on the device.
 
+The same bar has a light / dark switch. Dark mode keeps the same status colors. The choice is stored on the device as `clearpath.theme`.
+
+Student home, the office queue, the registrar ready list, and admin users each show a skeleton while loading, a short empty message that says what to do next, and a friendly error with Try again if the API does not answer. Those errors never print a stack trace.
+
 Open [http://localhost:3000/ui](http://localhost:3000/ui) to see the shared buttons, cards, badges, modal, toast, skeleton, and empty state.
 
 Open [http://localhost:3000/admin/reports](http://localhost:3000/admin/reports) for the report cards and the pending-per-office chart. The page reads `GET /api/admin/reports/summary` on this same origin.

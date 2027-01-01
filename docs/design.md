@@ -13,10 +13,12 @@ Pages use one palette and stay light enough for a phone on slow data.
 | `background` | `#F3F4F6` | Page background |
 | `surface` | `#FFFFFF` | Cards and forms |
 | `ink` | `#111827` | Main text |
-| `muted` | `#6B7280` | Secondary text |
+| `muted` | `#4B5563` | Secondary text |
 | `line` | `#E5E7EB` | Borders |
 
 These names are Tailwind theme tokens in `clearpath-web/app/globals.css`. Status names are `approved`, `pending`, and `rejected`.
+
+The top bar has a light/dark switch. The choice is stored on the device as `clearpath.theme`. Dark mode keeps the same status colors (`#15803D`, `#B45309`, `#B91C1C`) and uses a dark background (`#0B1220`) with light card text (`#F9FAFB`). Badge and link text use a readable shade of the same hue so Pending still looks amber, Approved green, and Rejected red. Card text, badges, and filled buttons meet WCAG AA contrast in both themes.
 
 ## Type
 

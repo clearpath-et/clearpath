@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { LanguageToggle } from "@/components/i18n/language-toggle";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { useLanguage } from "@/components/i18n/language-provider";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { StudentBottomNav } from "@/components/layout/student-bottom-nav";
@@ -78,6 +79,7 @@ export function RoleShell({ children }: RoleShellProps) {
                 <NotificationBell />
               </div>
             ) : null}
+            <ThemeToggle />
             <LanguageToggle />
             <span
               className="hidden max-w-[140px] truncate text-sm font-medium text-ink sm:inline sm:max-w-[200px]"

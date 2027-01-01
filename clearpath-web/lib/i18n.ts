@@ -34,7 +34,9 @@ export type MessageKey =
   | "action.loggingOut"
   | "lang.english"
   | "lang.amharic"
-  | "lang.switch";
+  | "lang.switch"
+  | "theme.toDark"
+  | "theme.toLight";
 
 const MESSAGES: Record<Locale, Record<MessageKey, string>> = {
   en: {
@@ -69,6 +71,8 @@ const MESSAGES: Record<Locale, Record<MessageKey, string>> = {
     "lang.english": "EN",
     "lang.amharic": "አማ",
     "lang.switch": "Language",
+    "theme.toDark": "Switch to dark theme",
+    "theme.toLight": "Switch to light theme",
   },
   am: {
     "nav.home": "መነሻ",
@@ -102,6 +106,8 @@ const MESSAGES: Record<Locale, Record<MessageKey, string>> = {
     "lang.english": "EN",
     "lang.amharic": "አማ",
     "lang.switch": "ቋንቋ",
+    "theme.toDark": "ወደ ጨለማ ገጽታ ቀይር",
+    "theme.toLight": "ወደ ብርሃን ገጽታ ቀይር",
   },
 };
 
